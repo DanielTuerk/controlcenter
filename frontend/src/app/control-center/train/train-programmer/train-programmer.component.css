@@ -1,0 +1,19 @@
+.tab-content {
+  padding-top: 1rem;
+}
+
+.programmer-mode {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 40rem;
+  margin: 0 auto 1rem;
+  padding: 0 1rem;
+  border: 1px solid #ffb74d;
+  border-radius: 8px;
+}
+
+.programmer-mode button {
+  flex-shrink: 0;
+  color: #ffb74d;
+}

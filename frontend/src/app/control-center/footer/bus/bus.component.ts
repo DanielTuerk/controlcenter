@@ -9,6 +9,7 @@ import {BusSendDataDialogComponent} from "./bus-send-data-dialog/bus-send-data-d
 import {MatDialog} from "@angular/material/dialog";
 import {MatTooltip} from "@angular/material/tooltip";
 import {BusSubscription} from "../../../shared/websocket/bus.subscription";
+import {TrainProgrammerService} from "../../../shared/train-programmer.service";
 
 @Component({
   selector: 'app-bus',
@@ -27,16 +28,22 @@ export class BusComponent {
   private busService = inject(BusService);
   private busSubscription = inject(BusSubscription);
   private deviceSubscription = inject(DeviceSubscription);
+  private trainProgrammerService = inject(TrainProgrammerService);
 
   readonly isConnected = this.deviceSubscription.isConnected;
   readonly railVoltageEnabled = this.busSubscription.railVoltage;
   readonly systemFormat = this.busSubscription.systemFormat;
+  readonly programmerMode = this.busSubscription.programmerMode;
 
   constructor(private dialog: MatDialog) {
   }
 
   onRailVoltageToggle() {
     this.busService.toggleRailVoltage();
+  }
+
+  onLeaveProgrammerMode() {
+    this.trainProgrammerService.leave().subscribe();
   }
 
   onSystemFormat() {

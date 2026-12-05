@@ -19,10 +19,27 @@
           [matTooltip]="'open bus monitor'"
           [disabled]="!isConnected()">
     <mat-icon>monitor</mat-icon>
+</button>
+
+<button matIconButton routerLink="train-programmer"
+        [matTooltip]="'Train Programmer'"
+        [disabled]="!isConnected() || railVoltageEnabled()">
+  <mat-icon>edit_square</mat-icon>
+</button>
+
+@if (programmerMode()) {
+  <button matIconButton
+          class="leave-programmer-mode"
+          aria-label="leave programmer mode"
+          [matTooltip]="'leave programmer mode (bus is paused)'"
+          (click)="onLeaveProgrammerMode()">
+    <mat-icon>logout</mat-icon>
   </button>
+}
+
 <button matIconButton
           [matTooltip]="'send bus data'"
           [disabled]="!isConnected()"
           (click)="sendBusData()">
     <mat-icon>send</mat-icon>
-  </button>
+</button>

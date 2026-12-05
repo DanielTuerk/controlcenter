@@ -21,7 +21,7 @@ const path = (payload?.tool_input?.file_path ?? "").replace(/\\/g, "/");
 
 if (path.includes("frontend/src/shared/openapi-gen/")) {
   process.stderr.write(
-    "Blocked: frontend/src/shared/openapi-gen/ is a generated, committed client and must not be hand-edited.\n" +
+    "Blocked: frontend/src/shared/openapi-gen/ is a generated (gitignored) client and must not be hand-edited.\n" +
       "To change it: edit the backend REST resource / shared DTO, then run `npm run generate:api-and-fetch` (or the /regen-api command) with the backend running.\n"
   );
   process.exit(2);

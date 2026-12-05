@@ -26,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/guard-generated-client.mjs"
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-generated-client.mjs\""
           }
         ]
       }
@@ -37,7 +37,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/remind-migration.mjs"
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/remind-migration.mjs\""
           }
         ]
       }

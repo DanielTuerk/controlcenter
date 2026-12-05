@@ -9,7 +9,7 @@ You review Angular 22 frontend changes for the ControlCenter model-railroad proj
 Check for:
 
 **Generated API client**
-- Files under `frontend/src/shared/openapi-gen/` are generated and committed — they must never be hand-edited. Flag any manual change there as blocking; the fix is to change the backend and run `npm run generate:api-and-fetch`.
+- Files under `frontend/src/shared/openapi-gen/` are generated from `frontend/openapi.yaml` and gitignored — they must never be hand-edited (such changes don't show up in `git diff` and are lost on the next generation). The fix is to change the backend and run `npm run generate:api-and-fetch`.
 - Types (`Train`, `TrainDto`, enums, etc.) are imported from `../../shared/openapi-gen`, not redefined locally.
 
 **Services** (`frontend/src/app/shared/*.service.ts`)

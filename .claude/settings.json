@@ -1,28 +1,46 @@
 {
-  "env": {
-    "CLAUDE_CODE_EFFORT_LEVEL": "medium"
-  },
+  "model": "sonnet",
+  "effortLevel": "medium",
   "permissions": {
     "allow": [
-      "Bash(./mvnw:*)",
-      "Bash(mvn:*)",
-      "Bash(npm run:*)",
+      "Bash(./mvnw compile:*)",
+      "Bash(./mvnw test:*)",
+      "Bash(./mvnw package:*)",
+      "Bash(./mvnw verify:*)",
+      "PowerShell(.\\mvnw.cmd compile:*)",
+      "PowerShell(.\\mvnw.cmd test:*)",
+      "PowerShell(.\\mvnw.cmd package:*)",
+      "PowerShell(.\\mvnw.cmd verify:*)",
       "Bash(npm test:*)",
-      "Bash(npm ci:*)",
-      "Bash(npm install:*)",
-      "Bash(npx ng:*)",
-      "Bash(git status)",
+      "Bash(npm run build:*)",
+      "Bash(npm run openapi:generate)",
+      "Bash(npm ci)",
+      "PowerShell(npm test:*)",
+      "PowerShell(npm run build:*)",
+      "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
       "Bash(git show:*)",
-      "Bash(git branch:*)"
+      "Bash(git branch)",
+      "Bash(git branch -a)",
+      "Bash(git branch --show-current)",
+      "PowerShell(git status:*)",
+      "PowerShell(git diff:*)",
+      "PowerShell(git log:*)",
+      "PowerShell(git show:*)",
+      "Bash(curl -s http://localhost:8080/q/openapi)",
+      "Bash(curl -sI http://localhost:4200)"
+    ],
+    "ask": [
+      "Bash(./mvnw * deploy*)",
+      "PowerShell(.\\mvnw.cmd * deploy*)"
     ],
     "deny": [
       "Read(./data/**)",
+      "Read(~/.cc/data/**)",
       "Read(./frontend/src/shared/openapi-gen/**)"
     ]
   },
-  "model": "sonnet",
   "hooks": {
     "PreToolUse": [
       {

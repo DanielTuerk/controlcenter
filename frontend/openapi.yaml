@@ -344,7 +344,6 @@ components:
       enum:
       - SX1
       - SX1_EXTENDED
-      - SX2
     ProgrammerModeEvent:
       description: programmer mode update sent via WebSocket
       type: object
@@ -781,19 +780,28 @@ components:
         pulseWidth:
           type: integer
           format: int32
-    Sx2TrainDto:
-      description: train data of SX2 data
+    Sx2ParameterDto:
+      description: value of a single SX2 decoder parameter
       type: object
       required:
-      - type
+        - parameter
+        - value
       properties:
-        type:
-          $ref: "#/components/schemas/ProgrammerFormat"
-        paValues:
-          type: object
-          additionalProperties:
-            type: integer
-            format: int32
+        parameter:
+          type: integer
+          format: int32
+        value:
+          type: integer
+          format: int32
+    Sx2ValueDto:
+      description: value to write into a SX2 decoder parameter
+      type: object
+      required:
+        - value
+      properties:
+        value:
+          type: integer
+          format: int32
     SystemFormatEvent:
       description: system format update sent via WebSocket
       type: object
@@ -2343,6 +2351,50 @@ paths:
             application/json:
               schema: {}
       summary: Leave Mode
+      tags:
+        - Train Programmer Resource
+  /api/train-programmer/sx2/{parameter}:
+    put:
+      parameters:
+        - name: parameter
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Sx2ValueDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { }
+        "400":
+          description: Bad Request
+      summary: Write Sx 2 Parameter
+      tags:
+        - Train Programmer Resource
+    get:
+      parameters:
+        - name: parameter
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sx2ParameterDto"
+      summary: Read Sx 2 Parameter
       tags:
       - Train Programmer Resource
   /api/train-programmer/{format}:

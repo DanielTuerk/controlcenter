@@ -1,1 +1,128 @@
-<p>sx2 works!</p>
+<p class="note">
+  Parameters are only read or written on request. The decoder drives in the format which was programmed last: to switch
+  it to SX2, read a parameter and write it back.
+</p>
+
+<mat-card appearance="outlined" class="card container">
+  <mat-card-header>
+    <mat-card-title>Locomotive address</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="form-row">
+      <label for="sx2-address">Address (1 - 9999):</label>
+      <mat-form-field>
+        <input matInput id="sx2-address" type="number" min="1" max="9999" name="address"
+               [ngModel]="address()" (ngModelChange)="address.set($event)"/>
+      </mat-form-field>
+    </div>
+  </mat-card-content>
+  <mat-card-footer>
+    <button type="button" matButton="outlined" class="read-address" [disabled]="busy()" (click)="readAddress()">
+      Read
+    </button>
+    <button type="button" matButton="outlined" class="write-address" [disabled]="busy() || !isAddressValid()"
+            (click)="writeAddress()">
+      Write
+    </button>
+  </mat-card-footer>
+</mat-card>
+
+<mat-card appearance="outlined" class="card container">
+  <mat-card-header>
+    <mat-card-title>Any parameter</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="form-row">
+      <label for="sx2-parameter">Parameter (1 - 9999):</label>
+      <mat-form-field>
+        <input matInput id="sx2-parameter" type="number" min="1" max="9999" name="freeParameter"
+               [ngModel]="freeParameter()" (ngModelChange)="freeParameter.set($event); freeValue.set(null)"/>
+      </mat-form-field>
+    </div>
+    <div class="form-row">
+      <label for="sx2-value">Value (0 - 255):</label>
+      <mat-form-field>
+        <input matInput id="sx2-value" type="number" min="0" max="255" name="freeValue"
+               [ngModel]="freeValue()" (ngModelChange)="freeValue.set($event)"/>
+      </mat-form-field>
+    </div>
+  </mat-card-content>
+  <mat-card-footer>
+    <button type="button" matButton="outlined" class="read-free" [disabled]="busy() || !isFreeParameterValid()"
+            (click)="readFree()">
+      Read
+    </button>
+    <button type="button" matButton="outlined" class="write-free" [disabled]="busy() || !canWriteFree()"
+            (click)="writeFree()">
+      Write
+    </button>
+  </mat-card-footer>
+</mat-card>
+
+<mat-card appearance="outlined" class="card container">
+  <mat-card-header>
+    <mat-card-title>Parameters</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="form-row filter">
+      <label for="sx2-filter">Search by number or name:</label>
+      <mat-form-field>
+        <input matInput id="sx2-filter" name="filter" [ngModel]="filter()" (ngModelChange)="filter.set($event)"/>
+      </mat-form-field>
+    </div>
+    <table>
+      <thead>
+      <tr>
+        <th>Parameter</th>
+        <th>Name</th>
+        <th>Range</th>
+        <th>Default</th>
+        <th>Value</th>
+        <th></th>
+      </tr>
+      </thead>
+      <tbody>
+        @for (parameter of parameters(); track parameter.par) {
+          <tr [attr.data-par]="parameter.par">
+            <td>{{ formatNumber(parameter.par) }}</td>
+            <td>
+              {{ parameter.name }}
+              @if (parameter.hint) {
+                <div class="hint">{{ parameter.hint }}</div>
+              }
+            </td>
+            <td class="nowrap">
+              @if (parameter.readOnly) {
+                read only
+              } @else {
+                {{ parameter.min }} - {{ parameter.max }}
+              }
+            </td>
+            <td>{{ parameter.standard }}</td>
+            <td>
+              <input type="number" [min]="parameter.min ?? 0" [max]="parameter.max ?? 255"
+                     [attr.aria-label]="'value of ' + formatNumber(parameter.par)"
+                     [readOnly]="parameter.readOnly"
+                     [ngModel]="values()[parameter.par]" (ngModelChange)="updateValue(parameter.par, $event)"/>
+            </td>
+            <td class="nowrap">
+              <button type="button" matButton class="read" [disabled]="busy()" (click)="readRow(parameter.par)">
+                Read
+              </button>
+              @if (!parameter.readOnly) {
+                <button type="button" matButton class="write" [disabled]="busy() || !canWrite(parameter)"
+                        (click)="writeRow(parameter.par)">
+                  Write
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6">No parameter found, use "Any parameter" above.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </mat-card-content>
+</mat-card>

@@ -3,7 +3,7 @@ import {HttpClient, HttpErrorResponse} from "@angular/common/http";
 import {SnackBar} from "../control-center/common/snack-bar.component";
 import {EMPTY, Observable} from "rxjs";
 import {catchError} from "rxjs/operators";
-import {ProgrammerFormat, TrainProgrammerDto} from "../../shared/openapi-gen";
+import {ProgrammerFormat, Sx2ParameterDto, Sx2ValueDto, TrainProgrammerDto} from "../../shared/openapi-gen";
 
 @Injectable({
   providedIn: 'root',
@@ -29,6 +29,27 @@ export class TrainProgrammerService {
       .pipe(
         catchError((err: HttpErrorResponse) => {
           this.snackBar.showError(`can't write ${format} data: ${err.error}`);
+          return EMPTY
+        })
+      )
+  }
+
+  readSx2(parameter: number): Observable<Sx2ParameterDto> {
+    return this.httpClient.get<Sx2ParameterDto>('/api/train-programmer/sx2/' + parameter)
+      .pipe(
+        catchError((err: HttpErrorResponse) => {
+          this.snackBar.showError(`can't read SX2 parameter ${parameter}: ${err.error}`);
+          return EMPTY
+        })
+      );
+  }
+
+  writeSx2(parameter: number, value: number) {
+    const dto: Sx2ValueDto = {value};
+    return this.httpClient.put('/api/train-programmer/sx2/' + parameter, dto)
+      .pipe(
+        catchError((err: HttpErrorResponse) => {
+          this.snackBar.showError(`can't write SX2 parameter ${parameter}: ${err.error}`);
           return EMPTY
         })
       )

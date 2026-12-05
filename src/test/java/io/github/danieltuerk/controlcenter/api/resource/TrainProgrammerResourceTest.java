@@ -9,9 +9,11 @@ import io.github.danieltuerk.selectrix4java.device.DeviceAccessException;
 import io.github.danieltuerk.selectrix4java.device.Programmer;
 import io.github.danieltuerk.selectrix4java.device.ProgrammerException;
 import io.github.danieltuerk.selectrix4java.device.Sx1Programmer;
+import io.quarkus.arc.ClientProxy;
+import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.junit.mockito.InjectSpy;
 import io.restassured.http.ContentType;
+import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,13 +27,14 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @QuarkusTest
 class TrainProgrammerResourceTest {
 
-    @InjectSpy
+    @Inject
     DeviceService deviceService;
 
     @BeforeEach
@@ -72,6 +75,31 @@ class TrainProgrammerResourceTest {
     }
 
     @Test
+    void writeAndReadSx2Parameter() {
+        writeSx2(401, "{\"value\":200}", 200);
+
+        given()
+                .when().get("/api/train-programmer/sx2/401")
+                .then()
+                .statusCode(200)
+                .body("parameter", equalTo(401))
+                .body("value", equalTo(200));
+    }
+
+    @Test
+    void invalidSx2WriteIsRejected() {
+        writeSx2(11, "{}", 400);
+        writeSx2(11, "{\"value\":256}", 400);
+        writeSx2(0, "{\"value\":1}", 400);
+    }
+
+    @Test
+    void readOnlySx2ParameterIsNotWritten() {
+        writeSx2(101, "{\"value\":101}", 400);
+        writeSx2(106, "{\"value\":1}", 400);
+    }
+
+    @Test
     void leaveProgrammerMode() {
         var events = new WebSocketEventReceiver();
         given()
@@ -93,7 +121,7 @@ class TrainProgrammerResourceTest {
 
     @Test
     void leaveWithoutDevice() {
-        doReturn(Optional.empty()).when(deviceService).getConnectedDevice();
+        stubConnectedDevice(Optional.empty());
 
         leaveMode(200);
     }
@@ -142,13 +170,32 @@ class TrainProgrammerResourceTest {
     private Device connectDevice(Programmer programmer) {
         var device = mock(Device.class);
         when(device.programmer()).thenReturn(programmer);
-        doReturn(Optional.of(device)).when(deviceService).getConnectedDevice();
+        stubConnectedDevice(Optional.of(device));
         return device;
+    }
+
+    /**
+     * Spy the {@link DeviceService} for the current test only. A spy is a copy of the bean, which the connection
+     * listener of the original doesn't know, so no events of the device would be sent for the whole class.
+     */
+    private void stubConnectedDevice(Optional<Device> device) {
+        var spy = spy(ClientProxy.unwrap(deviceService));
+        doReturn(device).when(spy).getConnectedDevice();
+        QuarkusMock.installMockForInstance(spy, deviceService);
     }
 
     private void leaveMode(int expectedStatus) {
         given()
                 .when().delete("/api/train-programmer/mode")
+                .then()
+                .statusCode(expectedStatus);
+    }
+
+    private void writeSx2(int parameter, String body, int expectedStatus) {
+        given()
+                .contentType(ContentType.JSON)
+                .body(body)
+                .when().put("/api/train-programmer/sx2/" + parameter)
                 .then()
                 .statusCode(expectedStatus);
     }

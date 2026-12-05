@@ -24,5 +24,6 @@ Check for:
 - Standalone components (no NgModules); Angular Material for UI.
 - Match `.editorconfig`: 2-space indent, single quotes in `.ts`, final newline, no trailing whitespace.
 - Prefer `inject()` over constructor params where the file already does so.
+- Documentation, comments and commit messages are in English.
 
 Be concrete: cite `file:line` and name the convention each finding violates.

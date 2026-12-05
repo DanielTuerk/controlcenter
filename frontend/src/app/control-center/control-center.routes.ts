@@ -14,6 +14,7 @@ import {RouteEditComponent} from "./scenario/route/route-edit/route-edit.compone
 import {StationEditComponent} from "./scenario/station/station-edit/station-edit.component";
 import {BusMonitorComponent} from "./bus-monitor/bus-monitor.component";
 import {DevToolsComponent} from "./dev-tools/dev-tools.component";
+import {TrainProgrammerComponent} from "./train/train-programmer/train-programmer.component";
 
 export const routes: Routes = [
   {
@@ -32,6 +33,10 @@ export const routes: Routes = [
   {
     path: 'train/:trainId',
     component: TrainEditComponent
+  },
+  {
+    path: 'train-programmer',
+    component: TrainProgrammerComponent
   },
   {
     path: 'scenario',

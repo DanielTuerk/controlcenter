@@ -39,7 +39,15 @@ public class BusResource {
     @POST
     @Path("/railvoltage")
     public Response updateRailVoltage() {
-        busService.toggleRailVoltage();
+        try {
+            busService.toggleRailVoltage();
+        } catch (DeviceAccessException e) {
+            log.error("can't toggle rail voltage", e);
+            return Response.status(Response.Status.BAD_GATEWAY)
+                    .type(MediaType.TEXT_PLAIN)
+                    .entity(e.getMessage())
+                    .build();
+        }
         return Response.ok().build();
     }
 

@@ -4,6 +4,7 @@ import {concat, map} from 'rxjs';
 import {
   BusDataEvent,
   PlayerEvent,
+  ProgrammerModeEvent,
   RailVoltageEvent,
   RecordingEvent,
   SYSTEMFORMAT,
@@ -22,6 +23,14 @@ export class BusSubscription extends Subscription {
   readonly railVoltage: Signal<boolean> = toSignal(
     this._railvoltage().pipe(
       map(event => event.state ?? false)
+    ),
+    {initialValue: false}
+  );
+
+  private readonly _programmerMode = this.createEventAccessor<ProgrammerModeEvent>('ProgrammerModeEvent');
+  readonly programmerMode: Signal<boolean> = toSignal(
+    this._programmerMode().pipe(
+      map(event => event.enabled ?? false)
     ),
     {initialValue: false}
   );

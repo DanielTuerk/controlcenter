@@ -72,15 +72,18 @@ public class BusService {
             .orElse(SYSTEM_FORMAT.UNKNOWN);
     }
 
-    public void toggleRailVoltage() {
-        deviceService.getConnectedDevice()
-            .ifPresent(device -> {
-                try {
-                    device.setRailVoltage(!device.getRailVoltage());
-                } catch (DeviceAccessException e) {
-                    log.error("can't toggle rail voltage", e);
-                }
-            });
+    /**
+     * Switch the rail voltage. Leaves the programmer mode before, the voltage isn't switched if that fails.
+     *
+     * @throws DeviceAccessException if the programmer mode can't be left or the voltage can't be switched
+     */
+    public void toggleRailVoltage() throws DeviceAccessException {
+        var connectedDevice = deviceService.getConnectedDevice();
+        if (connectedDevice.isPresent()) {
+            var device = connectedDevice.get();
+            device.programmer().leaveMode();
+            device.setRailVoltage(!device.getRailVoltage());
+        }
     }
 
     public void switchSystemFormat() {

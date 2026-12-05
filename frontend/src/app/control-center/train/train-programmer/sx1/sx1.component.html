@@ -1,0 +1,96 @@
+<form>
+  <mat-card appearance="outlined" class="container">
+    <mat-card-header>
+      <mat-card-title>SX1 Base</mat-card-title>
+    </mat-card-header>
+    <mat-card-content class="form-container">
+      <div class="form-row">
+        <label>Address: </label>
+        <mat-form-field>
+          <input matInput required type="number" min="1" max="111" name="address"
+                 [ngModel]="sx1Data().address" (ngModelChange)="updateSx1Base({address: $event})"/>
+        </mat-form-field>
+      </div>
+      <div class="form-row">
+        <label>Vmax: </label>
+        <mat-form-field>
+          <input matInput required type="number" min="1" max="7" name="vmax"
+                 [ngModel]="sx1Data().vmax" (ngModelChange)="updateSx1Base({vmax: $event})"/>
+        </mat-form-field>
+      </div>
+      <div class="form-row">
+        <label>AFB: </label>
+        <mat-form-field>
+          <input matInput required type="number" min="1" max="7" name="afb"
+                 [ngModel]="sx1Data().afb" (ngModelChange)="updateSx1Base({afb: $event})"/>
+        </mat-form-field>
+      </div>
+      <div class="form-row">
+        <label>Impuls: </label>
+        <mat-form-field>
+          <input matInput required type="number" min="1" max="4" name="pulseWidth"
+                 [ngModel]="sx1Data().pulseWidth" (ngModelChange)="updateSx1Base({pulseWidth: $event})"/>
+        </mat-form-field>
+      </div>
+      <div class="form-row">
+        <label>two-section stop block</label>
+        <mat-checkbox name="twoPartStop"
+                      [ngModel]="sx1Data().twoPartStop" (ngModelChange)="updateSx1Base({twoPartStop: $event})"/>
+      </div>
+    </mat-card-content>
+    <mat-card-footer>
+      <button type="button" matButton="outlined" (click)="readSx1Base()">
+        Read
+      </button>
+      <button type="button" matButton="outlined" (click)="writeSx1Base()">
+        Write
+      </button>
+    </mat-card-footer>
+  </mat-card>
+</form>
+<br/>
+<form>
+  <mat-card appearance="outlined" class="container">
+    <mat-card-header>
+      <mat-card-title>SX1 Advanced</mat-card-title>
+    </mat-card-header>
+    <mat-card-content class="form-container">
+      <div class="form-row">
+        <label>swap rail connection</label>
+        <mat-checkbox name="swapRailConnection"
+                      [ngModel]="sx1ExtendedData().swapRailConnection" (ngModelChange)="updateSx1Extended({swapRailConnection: $event})"/>
+      </div>
+      <div class="form-row">
+        <label>swap engine connection</label>
+        <mat-checkbox name="swapEngineConnection"
+                      [ngModel]="sx1ExtendedData().swapEngineConnection" (ngModelChange)="updateSx1Extended({swapEngineConnection: $event})"/>
+      </div>
+      <div class="form-row">
+        <label>swap light connection: </label>
+        <mat-checkbox name="swapLightConnection"
+                      [ngModel]="sx1ExtendedData().swapLightConnection" (ngModelChange)="updateSx1Extended({swapLightConnection: $event})"/>
+      </div>
+      <div class="form-row">
+        <label>AFB only in breaking sections</label>
+        <mat-checkbox name="afbOnlyInBreakingSection"
+                      [ngModel]="sx1ExtendedData().afbOnlyInBreakingSection" (ngModelChange)="updateSx1Extended({afbOnlyInBreakingSection: $event})"/>
+      </div>
+      <div class="form-row">
+        <label>rule variant: </label>
+        <mat-form-field>
+          <input matInput required type="number" min="1" max="4" name="ruleVariant"
+                 [ngModel]="sx1ExtendedData().ruleVariant" (ngModelChange)="updateSx1Extended({ruleVariant: $event})"/>
+        </mat-form-field>
+      </div>
+    </mat-card-content>
+    <mat-card-footer>
+      <button type="button" matButton="outlined" (click)="readSx1Extended()">
+        Read
+      </button>
+      <button type="button" matButton="outlined" (click)="writeSx1Extended()">
+        Write
+      </button>
+    </mat-card-footer>
+  </mat-card>
+</form>
+<br/>

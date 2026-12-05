@@ -16,7 +16,10 @@ import java.time.Duration;
 import java.time.Instant;
 
 /**
- * Programming of a train's decoder. Reading and writing depend on the {@link ProgrammerFormat} of the decoder, e.g. SX1.
+ * Programming of a train's decoder. SX1 settings are read and written as a whole, depending on the
+ * {@link ProgrammerFormat}. SX2 decoders are accessed parameter by parameter.
+ * <p>
+ * Only decoders of Doehler &amp; Haass are supported.
  * <p>
  * The first command enables the programmer mode, which pauses the bus. The mode is left by {@link #leave()} or after
  * the idle timeout, e.g. if the browser was closed.
@@ -24,6 +27,12 @@ import java.time.Instant;
 @Slf4j
 @ApplicationScoped
 public class TrainProgrammerService {
+
+    /**
+     * Identification of a Doehler &amp; Haass decoder, which can't be written. Writing parameter 101 resets the decoder.
+     */
+    private static final int FIRST_READ_ONLY_PARAMETER = 101;
+    private static final int LAST_READ_ONLY_PARAMETER = 106;
 
     private final DeviceService deviceService;
     private final Duration idleTimeout;
@@ -36,33 +45,37 @@ public class TrainProgrammerService {
     }
 
     public TrainProgrammerDto load(ProgrammerFormat format) throws DeviceAccessException {
-        var programmer = programmer();
-        lastCommand = Instant.now();
-        try {
-            return switch (format) {
-                case SX1 -> toDto(programmer.sx1().read());
-                case SX1_EXTENDED -> throw new UnsupportedOperationException("SX1 Extended support not yet implemented");
-                case SX2 -> throw new UnsupportedOperationException("SX2 support not yet implemented");
-            };
-        } finally {
-            lastCommand = Instant.now();
-        }
+        return execute(programmer -> switch (format) {
+            case SX1 -> toDto(programmer.sx1().read());
+            case SX1_EXTENDED -> throw new UnsupportedOperationException("SX1 Extended support not yet implemented");
+        });
     }
 
     public void write(ProgrammerFormat format, TrainProgrammerDto dto) throws DeviceAccessException {
         if (dto == null || dto.type() != format) {
             throw new IllegalArgumentException("data doesn't match the format " + format);
         }
-        var programmer = programmer();
-        lastCommand = Instant.now();
-        try {
+        execute(programmer -> {
             switch (dto) {
                 case Sx1TrainDto sx1 -> programmer.sx1().write(toDecoder(sx1));
                 default -> throw new UnsupportedOperationException(format + " support not yet implemented");
             }
-        } finally {
-            lastCommand = Instant.now();
+            return null;
+        });
+    }
+
+    public int readSx2(int parameter) throws DeviceAccessException {
+        return execute(programmer -> programmer.sx2().read(parameter));
+    }
+
+    public void writeSx2(int parameter, int value) throws DeviceAccessException {
+        if (parameter >= FIRST_READ_ONLY_PARAMETER && parameter <= LAST_READ_ONLY_PARAMETER) {
+            throw new IllegalArgumentException("parameter %d is read only".formatted(parameter));
         }
+        execute(programmer -> {
+            programmer.sx2().write(parameter, value);
+            return null;
+        });
     }
 
     /**
@@ -97,10 +110,24 @@ public class TrainProgrammerService {
         }
     }
 
-    private Programmer programmer() {
-        return deviceService.getConnectedDevice()
+    @FunctionalInterface
+    private interface ProgrammerCommand<T> {
+        T run(Programmer programmer) throws DeviceAccessException;
+    }
+
+    /**
+     * Run the command and restart the idle timeout.
+     */
+    private <T> T execute(ProgrammerCommand<T> command) throws DeviceAccessException {
+        var programmer = deviceService.getConnectedDevice()
                 .orElseThrow(() -> new IllegalStateException("Device not connected"))
                 .programmer();
+        lastCommand = Instant.now();
+        try {
+            return command.run(programmer);
+        } finally {
+            lastCommand = Instant.now();
+        }
     }
 
     private Sx1TrainDto toDto(Sx1Decoder decoder) {

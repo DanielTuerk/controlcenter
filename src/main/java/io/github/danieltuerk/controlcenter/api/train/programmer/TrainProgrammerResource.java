@@ -42,6 +42,26 @@ public class TrainProgrammerResource {
         });
     }
 
+    @GET
+    @Path("/sx2/{parameter}")
+    @APIResponseSchema(Sx2ParameterDto.class)
+    public Response readSx2Parameter(@PathParam("parameter") int parameter) {
+        return execute(() -> Response.ok(
+                new Sx2ParameterDto(parameter, trainProgrammerService.readSx2(parameter))).build());
+    }
+
+    @PUT
+    @Path("/sx2/{parameter}")
+    public Response writeSx2Parameter(@PathParam("parameter") int parameter, Sx2ValueDto dto) {
+        return execute(() -> {
+            if (dto == null || dto.value() == null) {
+                throw new IllegalArgumentException("value is missing");
+            }
+            trainProgrammerService.writeSx2(parameter, dto.value());
+            return Response.ok().build();
+        });
+    }
+
     @DELETE
     @Path("/mode")
     public Response leaveMode() {

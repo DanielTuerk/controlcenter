@@ -1,0 +1,60 @@
+.note {
+  margin: 0 2rem 1rem;
+  opacity: 0.8;
+}
+
+.card {
+  margin-bottom: 1rem;
+}
+
+.card mat-card-content {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+/* the labels of all cards line up */
+.card .form-row > label {
+  flex-basis: 13rem;
+}
+
+.card .form-row mat-form-field {
+  flex: 0 1 20rem;
+  min-width: 0;
+}
+
+.filter {
+  margin-bottom: 1.5rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+}
+
+td input {
+  width: 5rem;
+  padding: 0.35rem;
+  color: inherit;
+  background: transparent;
+  border: 1px solid rgba(128, 128, 128, 0.6);
+  border-radius: 4px;
+}
+
+td input:read-only {
+  border-style: dashed;
+}
+
+.hint {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.nowrap {
+  white-space: nowrap;
+}

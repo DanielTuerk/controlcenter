@@ -7,6 +7,5 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 @Tag(ref = "train-programmer")
 public enum ProgrammerFormat {
     SX1,
-    SX1_EXTENDED,
-    SX2
+    SX1_EXTENDED
 }

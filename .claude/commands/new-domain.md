@@ -5,7 +5,7 @@ argument-hint: <DomainName>
 
 Scaffold a new backend domain named `$ARGUMENTS`, following the established vertical-slice pattern used by `train`, `track`, `scenario`, etc. Study an existing slice (e.g. the `train` domain) first and mirror its structure and conventions exactly.
 
-Create, under `src/main/java/net/wbz/moba/controlcenter/`:
+Create, under `src/main/java/io/github/danieltuerk/controlcenter/`:
 
 1. **`persist/entity/$ARGUMENTSEntity.java`** — Panache entity `extends AbstractEntity`, public fields (no getters/setters), JPA annotations.
 2. **`persist/repository/$ARGUMENTSRepository.java`** — `@ApplicationScoped` implementing `PanacheRepository<$ARGUMENTSEntity>`.

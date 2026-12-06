@@ -43,6 +43,13 @@ public class TrainProgrammerResource {
     }
 
     @GET
+    @Path("/firmware-version")
+    @APIResponseSchema(FirmwareVersionDto.class)
+    public Response readFirmwareVersion() {
+        return execute(() -> Response.ok(trainProgrammerService.readFirmwareVersion()).build());
+    }
+
+    @GET
     @Path("/sx2/{parameter}")
     @APIResponseSchema(Sx2ParameterDto.class)
     public Response readSx2Parameter(@PathParam("parameter") int parameter) {

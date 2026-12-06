@@ -283,6 +283,25 @@ components:
           $ref: "#/components/schemas/BusDataConfiguration"
         stateOffConfig:
           $ref: "#/components/schemas/BusDataConfiguration"
+    FirmwareVersionDto:
+      description: firmware version of the FCC central unit
+      type: object
+      required:
+        - major
+        - minor
+        - version
+      properties:
+        major:
+          description: main version number
+          type: integer
+          format: int32
+        minor:
+          description: secondary version number
+          type: integer
+          format: int32
+        version:
+          description: "formatted version, e.g. 1.05"
+          type: string
     FUNCTION:
       type: string
       enum:
@@ -739,8 +758,19 @@ components:
           $ref: "#/components/schemas/DIRECTION"
       required:
       - trackPartType
+    Sx1AuxChannel:
+      description: "use of the auxiliary channel (address of the train + 1) and the\
+        \ function mapping of a SX1 decoder, MAPPING_WITHOUT_AUX requires AFB"
+      type: string
+      enum:
+        - NONE
+        - AUX_WITHOUT_MAPPING
+        - AUX_WITH_MAPPING
+        - MAPPING_WITHOUT_AUX
     Sx1ExtendedTrainDto:
-      description: train data of SX1 extended data
+      description: "train data of SX1 extended data. The Doehler & Haass decoder overwrites\
+        \ its SX1 base data when they are read or written, so write the base data\
+        \ again afterwards."
       type: object
       required:
       - type
@@ -749,15 +779,25 @@ components:
           $ref: "#/components/schemas/ProgrammerFormat"
         swapRailConnection:
           type: boolean
+          description: swap the rail connections
         swapEngineConnection:
           type: boolean
+          description: swap the motor connections
         swapLightConnection:
           type: boolean
-        afbOnlyInBreakingSection:
+          description: swap the light connections
+        afb:
           type: boolean
+          description: automatic acceleration and braking control (AFB) is active
+        auxChannel:
+          $ref: "#/components/schemas/Sx1AuxChannel"
         ruleVariant:
           type: integer
           format: int32
+          maximum: 4
+          minimum: 1
+          description: "variant of the motor control, 1 = by parameter 56 ff, 2 =\
+            \ hard, 3 = soft, 4 = very soft"
     Sx1TrainDto:
       description: train data of SX1 data
       type: object
@@ -2342,6 +2382,18 @@ paths:
             application/json:
               schema: {}
       summary: Toggle Track Part
+  /api/train-programmer/firmware-version:
+    get:
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FirmwareVersionDto"
+      summary: Read Firmware Version
+      tags:
+        - Train Programmer Resource
   /api/train-programmer/mode:
     delete:
       responses:

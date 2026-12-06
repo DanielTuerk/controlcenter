@@ -3,6 +3,14 @@
   opacity: 0.8;
 }
 
+.firmware {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
 .tab-content {
   padding-top: 1rem;
 }

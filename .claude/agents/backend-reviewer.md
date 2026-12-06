@@ -22,6 +22,8 @@ Check for:
 
 **Hardware boundary**
 - Protocol knowledge (command bytes, decoder encoding) belongs in `selectrix4java`; ControlCenter only uses its typed API. Flag violations.
+- Command bytes, bit layouts and value ranges must match the manufacturer documents in `docs/ext/` (see the
+  `hardware-docs` skill for how to read them). Flag values that look guessed or have no source.
 - Language: documentation, comments and commit messages are in English.
 
 **Caching**

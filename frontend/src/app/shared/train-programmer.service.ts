@@ -3,7 +3,13 @@ import {HttpClient, HttpErrorResponse} from "@angular/common/http";
 import {SnackBar} from "../control-center/common/snack-bar.component";
 import {EMPTY, Observable} from "rxjs";
 import {catchError} from "rxjs/operators";
-import {ProgrammerFormat, Sx2ParameterDto, Sx2ValueDto, TrainProgrammerDto} from "../../shared/openapi-gen";
+import {
+  FirmwareVersionDto,
+  ProgrammerFormat,
+  Sx2ParameterDto,
+  Sx2ValueDto,
+  TrainProgrammerDto
+} from "../../shared/openapi-gen";
 
 @Injectable({
   providedIn: 'root',
@@ -53,6 +59,16 @@ export class TrainProgrammerService {
           return EMPTY
         })
       )
+  }
+
+  readFirmwareVersion(): Observable<FirmwareVersionDto> {
+    return this.httpClient.get<FirmwareVersionDto>('/api/train-programmer/firmware-version')
+      .pipe(
+        catchError((err: HttpErrorResponse) => {
+          this.snackBar.showError(`can't read the firmware version of the FCC: ${err.error}`);
+          return EMPTY
+        })
+      );
   }
 
   leave() {

@@ -61,6 +61,18 @@ class TrainProgrammerResourceTest {
     }
 
     @Test
+    void readFirmwareVersion() {
+        // the test device reports the version of the interface documentation's example
+        given()
+                .when().get("/api/train-programmer/firmware-version")
+                .then()
+                .statusCode(200)
+                .body("major", equalTo(1))
+                .body("minor", equalTo(5))
+                .body("version", equalTo("1.05"));
+    }
+
+    @Test
     void writeSx1() {
         write("""
             {"type":"SX1","address":24,"twoPartStop":true,"vmax":5,"afb":3,"pulseWidth":2}
@@ -72,6 +84,57 @@ class TrainProgrammerResourceTest {
         write("""
             {"type":"SX1"}
             """, 400);
+    }
+
+    @Test
+    void readSx1Extended() {
+        // factory settings of the test device: rail connections swapped, AFB without auxiliary channel, soft control
+        given()
+                .when().get("/api/train-programmer/SX1_EXTENDED")
+                .then()
+                .statusCode(200)
+                .body("type", equalTo("SX1_EXTENDED"))
+                .body("swapRailConnection", equalTo(true))
+                .body("swapEngineConnection", equalTo(false))
+                .body("swapLightConnection", equalTo(false))
+                .body("afb", equalTo(true))
+                .body("auxChannel", equalTo("NONE"))
+                .body("ruleVariant", equalTo(3));
+    }
+
+    @Test
+    void writeAndReadSx1Extended() {
+        writeExtended("""
+                {"type":"SX1_EXTENDED","swapRailConnection":false,"swapEngineConnection":true,
+                 "swapLightConnection":true,"afb":false,"auxChannel":"AUX_WITH_MAPPING","ruleVariant":4}
+                """, 200);
+
+        given()
+                .when().get("/api/train-programmer/SX1_EXTENDED")
+                .then()
+                .statusCode(200)
+                .body("swapRailConnection", equalTo(false))
+                .body("swapEngineConnection", equalTo(true))
+                .body("swapLightConnection", equalTo(true))
+                .body("afb", equalTo(false))
+                .body("auxChannel", equalTo("AUX_WITH_MAPPING"))
+                .body("ruleVariant", equalTo(4));
+    }
+
+    @Test
+    void invalidSx1ExtendedIsRejected() {
+        // without values
+        writeExtended("""
+                {"type":"SX1_EXTENDED"}
+                """, 400);
+        // control variant out of range
+        writeExtended("""
+                {"type":"SX1_EXTENDED","afb":true,"auxChannel":"NONE","ruleVariant":0}
+                """, 400);
+        // function mapping without auxiliary channel requires AFB
+        writeExtended("""
+                {"type":"SX1_EXTENDED","afb":false,"auxChannel":"MAPPING_WITHOUT_AUX","ruleVariant":3}
+                """, 400);
     }
 
     @Test
@@ -196,6 +259,15 @@ class TrainProgrammerResourceTest {
                 .contentType(ContentType.JSON)
                 .body(body)
                 .when().put("/api/train-programmer/sx2/" + parameter)
+                .then()
+                .statusCode(expectedStatus);
+    }
+
+    private void writeExtended(String body, int expectedStatus) {
+        given()
+                .contentType(ContentType.JSON)
+                .body(body)
+                .when().put("/api/train-programmer/SX1_EXTENDED")
                 .then()
                 .statusCode(expectedStatus);
     }

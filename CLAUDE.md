@@ -65,7 +65,13 @@ Hibernate runs in `validate` mode (`quarkus.hibernate-orm.schema-management.stra
 - Frontend: `WebSocketService` connects to `/websocket` on the page's own host (`ws:`/`wss:` derived from `window.location`; the dev server proxies it to :8080), auto-reconnects, and dispatches messages by event name (the message format is `EventClassSimpleName: <json>`) into per-key `ReplaySubject`s. The `frontend/src/app/shared/websocket/*.subscription.ts` files subscribe to specific event types.
 
 ### Train programmer
-`TrainProgrammerService` reads and writes decoder settings (SX1 as a whole, SX2 parameter by parameter; only Doehler & Haass decoders). The first command enables the programmer mode, which **pauses the bus**. The mode ends via `leave()`, before toggling the rail voltage, or after `controlcenter.programmer.idle-timeout`. Changes of the mode reach the frontend as `ProgrammerModeEvent`.
+
+`TrainProgrammerService` reads and writes decoder settings (SX1 as a whole, SX2 parameter by parameter; only Doehler &
+Haass decoders). The first command enables the programmer mode, which **pauses the bus**. The mode ends via `leave()`,
+before toggling the rail voltage, or after `controlcenter.programmer.idle-timeout`. Changes of the mode reach the
+frontend as `ProgrammerModeEvent`. Reading/writing the SX1 *extended* settings overwrites the SX1 base settings of the
+decoder (a behavior of the Doehler & Haass decoder, see its manual, not of the FCC), so the base settings must be
+written again afterwards.
 
 ### Frontend structure (`frontend/src/app/`)
 - `control-center/` — feature modules: `bus-monitor`, `editor` (track editor), `track`, `train`, `station`, `scenario`, `setting`, plus `viewer`, `header`, `footer`, `common`.
@@ -76,6 +82,9 @@ Hibernate runs in `validate` mode (`quarkus.hibernate-orm.schema-management.stra
 ## Conventions
 - Write all documentation, code comments and commit messages in English.
 - Hardware protocol knowledge (command bytes, decoder encoding) belongs in `selectrix4java`, not in ControlCenter. If the library lacks a typed API for something, add it there.
+- Before implementing or debugging anything about the FCC, the Selectrix bus or decoders, look it up in the manufacturer
+  documents in `docs/ext/` (use the `hardware-docs` skill, it lists what is where and how to read the PDFs). Don't guess
+  command bytes, bit layouts or value ranges.
 - Do bulk database operations in the database: one set-based query (window functions if per group), never fetch-then-filter or a query per row or group.
 - Backend mutations fire change events through the `Manager` — when adding CRUD, follow the `fireEvent(id, ACTION_TYPE)` pattern so the frontend stays in sync.
 - Cached reads (`@CacheResult`) must be paired with `@CacheInvalidateAll` on every mutating method in the same provider, or the frontend will read stale data.

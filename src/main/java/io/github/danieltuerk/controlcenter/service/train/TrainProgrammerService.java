@@ -1,12 +1,16 @@
 package io.github.danieltuerk.controlcenter.service.train;
 
+import io.github.danieltuerk.controlcenter.api.train.programmer.FirmwareVersionDto;
 import io.github.danieltuerk.controlcenter.api.train.programmer.ProgrammerFormat;
+import io.github.danieltuerk.controlcenter.api.train.programmer.Sx1AuxChannel;
+import io.github.danieltuerk.controlcenter.api.train.programmer.Sx1ExtendedTrainDto;
 import io.github.danieltuerk.controlcenter.api.train.programmer.Sx1TrainDto;
 import io.github.danieltuerk.controlcenter.api.train.programmer.TrainProgrammerDto;
 import io.github.danieltuerk.controlcenter.service.bus.DeviceService;
 import io.github.danieltuerk.selectrix4java.device.DeviceAccessException;
 import io.github.danieltuerk.selectrix4java.device.Programmer;
 import io.github.danieltuerk.selectrix4java.device.Sx1Decoder;
+import io.github.danieltuerk.selectrix4java.device.Sx1ExtendedDecoder;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +22,10 @@ import java.time.Instant;
 /**
  * Programming of a train's decoder. SX1 settings are read and written as a whole, depending on the
  * {@link ProgrammerFormat}. SX2 decoders are accessed parameter by parameter.
+ * <p>
+ * Reading and writing the SX1 extended settings overwrites the SX1 base settings of the decoder, they have to be
+ * written again afterwards. This is a behavior of the Doehler &amp; Haass decoder (see its manual), not of the FCC or
+ * of this application.
  * <p>
  * Only decoders of Doehler &amp; Haass are supported.
  * <p>
@@ -47,7 +55,7 @@ public class TrainProgrammerService {
     public TrainProgrammerDto load(ProgrammerFormat format) throws DeviceAccessException {
         return execute(programmer -> switch (format) {
             case SX1 -> toDto(programmer.sx1().read());
-            case SX1_EXTENDED -> throw new UnsupportedOperationException("SX1 Extended support not yet implemented");
+            case SX1_EXTENDED -> toDto(programmer.sx1().readExtended());
         });
     }
 
@@ -58,6 +66,7 @@ public class TrainProgrammerService {
         execute(programmer -> {
             switch (dto) {
                 case Sx1TrainDto sx1 -> programmer.sx1().write(toDecoder(sx1));
+                case Sx1ExtendedTrainDto extended -> programmer.sx1().writeExtended(toDecoder(extended));
                 default -> throw new UnsupportedOperationException(format + " support not yet implemented");
             }
             return null;
@@ -76,6 +85,19 @@ public class TrainProgrammerService {
             programmer.sx2().write(parameter, value);
             return null;
         });
+    }
+
+    /**
+     * Ask the central unit for its firmware version. This doesn't enable the programmer mode.
+     *
+     * @return firmware version
+     * @throws DeviceAccessException if the central unit doesn't reply
+     */
+    public FirmwareVersionDto readFirmwareVersion() throws DeviceAccessException {
+        var version = deviceService.getConnectedDevice()
+                .orElseThrow(() -> new IllegalStateException("Device not connected"))
+                .programmer().readFirmwareVersion();
+        return new FirmwareVersionDto(version.major(), version.minor(), version.toString());
     }
 
     /**
@@ -137,5 +159,19 @@ public class TrainProgrammerService {
 
     private Sx1Decoder toDecoder(Sx1TrainDto dto) {
         return new Sx1Decoder(dto.address(), dto.twoPartStop(), dto.vmax(), dto.afb(), dto.pulseWidth());
+    }
+
+    private Sx1ExtendedTrainDto toDto(Sx1ExtendedDecoder decoder) {
+        return new Sx1ExtendedTrainDto(decoder.swapRail(), decoder.swapMotor(), decoder.swapLight(), decoder.afb(),
+                Sx1AuxChannel.valueOf(decoder.auxChannel().name()), decoder.controlVariant());
+    }
+
+    private Sx1ExtendedDecoder toDecoder(Sx1ExtendedTrainDto dto) {
+        if (dto.auxChannel() == null) {
+            throw new IllegalArgumentException("auxChannel is missing");
+        }
+        return new Sx1ExtendedDecoder(dto.swapEngineConnection(), dto.swapLightConnection(),
+                dto.swapRailConnection(), dto.afb(), Sx1ExtendedDecoder.AuxChannel.valueOf(dto.auxChannel().name()),
+                dto.ruleVariant());
     }
 }

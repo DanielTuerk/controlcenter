@@ -1,6 +1,6 @@
-import {Component, inject, OnDestroy} from '@angular/core';
+import {Component, inject, OnDestroy, signal} from '@angular/core';
 import {MatTab, MatTabGroup} from "@angular/material/tabs";
-import {MatIconButton} from "@angular/material/button";
+import {MatButton, MatIconButton} from "@angular/material/button";
 import {MatIcon} from "@angular/material/icon";
 import {MatTooltip} from "@angular/material/tooltip";
 import {Sx2Component} from "./sx2/sx2.component";
@@ -16,6 +16,7 @@ import {TrainProgrammerService} from "../../../shared/train-programmer.service";
     Sx2Component,
     Sx1Component,
     MatIconButton,
+    MatButton,
     MatIcon,
     MatTooltip
   ],
@@ -28,6 +29,14 @@ export class TrainProgrammerComponent implements OnDestroy {
   private trainProgrammerService = inject(TrainProgrammerService);
   readonly railVoltageEnabled = this.busSubscription.railVoltage;
   readonly programmerMode = this.busSubscription.programmerMode;
+
+  /** Firmware version of the FCC, `null` until it was read. */
+  readonly firmwareVersion = signal<string | null>(null);
+
+  onReadFirmwareVersion() {
+    this.trainProgrammerService.readFirmwareVersion()
+      .subscribe(version => this.firmwareVersion.set(version.version));
+  }
 
   onLeaveProgrammerMode() {
     this.trainProgrammerService.leave().subscribe();

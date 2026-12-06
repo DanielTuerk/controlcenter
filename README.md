@@ -35,8 +35,8 @@ Documentation isn't available for now, please try it out yourself. ;)
 
 Build native executable of control-center:
 
-```
-mvn clean package -Dquarkus.native.enabled=true -Dquarkus.native.container-build=true -Pwith-frontend
+```shell script
+./mvnw clean package -Dquarkus.native.enabled=true -Dquarkus.native.container-build=true -Pwith-frontend
 ```
 
 > **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.

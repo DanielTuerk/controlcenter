@@ -1,3 +1,11 @@
+@if (busy()) {
+  <div class="busy-overlay" role="status" aria-live="polite">
+    <div class="busy-content">
+      <mat-progress-spinner mode="indeterminate" diameter="48"/>
+      <p>Waiting for the FCC, this can take several seconds ...</p>
+    </div>
+  </div>
+}
 <form>
   <mat-card appearance="outlined" class="container">
     <mat-card-header>
@@ -39,10 +47,10 @@
       </div>
     </mat-card-content>
     <mat-card-footer>
-      <button type="button" matButton="outlined" (click)="readSx1Base()">
+      <button type="button" matButton="outlined" [disabled]="busy()" (click)="readSx1Base()">
         Read
       </button>
-      <button type="button" matButton="outlined" (click)="writeSx1Base()">
+      <button type="button" matButton="outlined" [disabled]="busy()" (click)="writeSx1Base()">
         Write
       </button>
     </mat-card-footer>
@@ -55,6 +63,10 @@
       <mat-card-title>SX1 Advanced</mat-card-title>
     </mat-card-header>
     <mat-card-content class="form-container">
+      <p class="hint">
+        Caution: the Döhler &amp; Haass decoder overwrites its SX1 base settings when the advanced settings are read or
+        written (see the decoder manual). Write the base settings again afterwards.
+      </p>
       <div class="form-row">
         <label>swap rail connection</label>
         <mat-checkbox name="swapRailConnection"
@@ -71,9 +83,21 @@
                       [ngModel]="sx1ExtendedData().swapLightConnection" (ngModelChange)="updateSx1Extended({swapLightConnection: $event})"/>
       </div>
       <div class="form-row">
-        <label>AFB only in breaking sections</label>
-        <mat-checkbox name="afbOnlyInBreakingSection"
-                      [ngModel]="sx1ExtendedData().afbOnlyInBreakingSection" (ngModelChange)="updateSx1Extended({afbOnlyInBreakingSection: $event})"/>
+        <label>AFB (automatic acceleration and braking)</label>
+        <mat-checkbox name="afb"
+                      [ngModel]="sx1ExtendedData().afb" (ngModelChange)="updateSx1Extended({afb: $event})"/>
+      </div>
+      <div class="form-row">
+        <label>auxiliary channel: </label>
+        <mat-form-field>
+          <mat-select required name="auxChannel"
+                      [ngModel]="sx1ExtendedData().auxChannel"
+                      (ngModelChange)="updateSx1Extended({auxChannel: $event})">
+            @for (channel of auxChannels; track channel.value) {
+              <mat-option [value]="channel.value">{{ channel.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
       </div>
       <div class="form-row">
         <label>rule variant: </label>
@@ -84,10 +108,10 @@
       </div>
     </mat-card-content>
     <mat-card-footer>
-      <button type="button" matButton="outlined" (click)="readSx1Extended()">
+      <button type="button" matButton="outlined" [disabled]="busy()" (click)="readSx1Extended()">
         Read
       </button>
-      <button type="button" matButton="outlined" (click)="writeSx1Extended()">
+      <button type="button" matButton="outlined" [disabled]="busy()" (click)="writeSx1Extended()">
         Write
       </button>
     </mat-card-footer>

@@ -2,6 +2,13 @@
 
 <p class="decoder-support">Only Döhler &amp; Haass decoders are supported and tested.</p>
 
+<div class="firmware">
+  <button matButton="outlined" (click)="onReadFirmwareVersion()">Read FCC firmware version</button>
+  @if (firmwareVersion(); as version) {
+    <span class="firmware-version">FCC firmware: <strong>{{ version }}</strong></span>
+  }
+</div>
+
 @if (railVoltageEnabled()) {
   <p>Can't use programmer with active railvoltage! Please switch off railvoltage to continue.</p>
 } @else {

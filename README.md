@@ -28,6 +28,9 @@ Start the executable and open http://localhost:8080/.
 
 The data is stored in your user home. (folder: ```.cc```)
 
+An older version refuses to start with a database which was migrated by a newer version.
+Run the executable with ```--help``` to see the start options (e.g. ```--repair``` for the database).
+
 Documentation isn't available for now, please try it out yourself. ;)
 
 ## Development

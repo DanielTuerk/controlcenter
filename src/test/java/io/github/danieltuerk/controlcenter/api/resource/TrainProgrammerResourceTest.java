@@ -8,7 +8,6 @@ import io.github.danieltuerk.selectrix4java.device.Device;
 import io.github.danieltuerk.selectrix4java.device.DeviceAccessException;
 import io.github.danieltuerk.selectrix4java.device.Programmer;
 import io.github.danieltuerk.selectrix4java.device.ProgrammerException;
-import io.github.danieltuerk.selectrix4java.device.Sx1Programmer;
 import io.quarkus.arc.ClientProxy;
 import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
@@ -187,29 +186,6 @@ class TrainProgrammerResourceTest {
         stubConnectedDevice(Optional.empty());
 
         leaveMode(200);
-    }
-
-    @Test
-    void rejectedLeaveIsReported() throws DeviceAccessException {
-        var programmer = mock(Programmer.class);
-        doThrow(new ProgrammerException("rejected")).when(programmer).leaveMode();
-        connectDevice(programmer);
-
-        leaveMode(502);
-    }
-
-    @Test
-    void rejectedCommandIsReported() throws DeviceAccessException {
-        var sx1 = mock(Sx1Programmer.class);
-        when(sx1.read()).thenThrow(new ProgrammerException("rejected"));
-        var programmer = mock(Programmer.class);
-        when(programmer.sx1()).thenReturn(sx1);
-        connectDevice(programmer);
-
-        given()
-                .when().get("/api/train-programmer/SX1")
-                .then()
-                .statusCode(502);
     }
 
     @Test

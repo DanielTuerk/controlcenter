@@ -85,12 +85,8 @@ public class ItUtil {
     public static void enableRailvoltage(WebSocketEventReceiver eventReceiver) {
         if (!fetchRailVoltage()) {
             toggleRailvoltage();
-            // the initial one
-            eventReceiver.verifyReceivedEvent(RailVoltageEvent.class, "state");
-            final var railVoltageEvent = eventReceiver.catchEvent(RailVoltageEvent.class);
-            if (!railVoltageEvent.state()) {
-                throw new RuntimeException("Rail voltage not enabled after toggle");
-            }
+            // wait for the enabled state: the initial state of the device connection (off) can arrive late
+            eventReceiver.verifyReceivedEvent(RailVoltageEvent.class, "\"state\":true");
             eventReceiver.reset();
         }
     }

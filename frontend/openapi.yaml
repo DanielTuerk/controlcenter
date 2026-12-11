@@ -283,6 +283,25 @@ components:
           $ref: "#/components/schemas/BusDataConfiguration"
         stateOffConfig:
           $ref: "#/components/schemas/BusDataConfiguration"
+    FirmwareVersionDto:
+      description: firmware version of the FCC central unit
+      type: object
+      required:
+        - major
+        - minor
+        - version
+      properties:
+        major:
+          description: main version number
+          type: integer
+          format: int32
+        minor:
+          description: secondary version number
+          type: integer
+          format: int32
+        version:
+          description: "formatted version, e.g. 1.05"
+          type: string
     FUNCTION:
       type: string
       enum:
@@ -338,6 +357,20 @@ components:
           type: string
         state:
           $ref: "#/components/schemas/PLAYER_STATE"
+    ProgrammerFormat:
+      description: format for train data
+      type: string
+      enum:
+      - SX1
+      - SX1_EXTENDED
+    ProgrammerModeEvent:
+      description: programmer mode update sent via WebSocket
+      type: object
+      properties:
+        cacheKey:
+          type: string
+        enabled:
+          type: boolean
     RECORDING_STATE:
       type: string
       enum:
@@ -725,6 +758,90 @@ components:
           $ref: "#/components/schemas/DIRECTION"
       required:
       - trackPartType
+    Sx1AuxChannel:
+      description: "use of the auxiliary channel (address of the train + 1) and the\
+        \ function mapping of a SX1 decoder, MAPPING_WITHOUT_AUX requires AFB"
+      type: string
+      enum:
+        - NONE
+        - AUX_WITHOUT_MAPPING
+        - AUX_WITH_MAPPING
+        - MAPPING_WITHOUT_AUX
+    Sx1ExtendedTrainDto:
+      description: "train data of SX1 extended data. The Doehler & Haass decoder overwrites\
+        \ its SX1 base data when they are read or written, so write the base data\
+        \ again afterwards."
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          $ref: "#/components/schemas/ProgrammerFormat"
+        swapRailConnection:
+          type: boolean
+          description: swap the rail connections
+        swapEngineConnection:
+          type: boolean
+          description: swap the motor connections
+        swapLightConnection:
+          type: boolean
+          description: swap the light connections
+        afb:
+          type: boolean
+          description: automatic acceleration and braking control (AFB) is active
+        auxChannel:
+          $ref: "#/components/schemas/Sx1AuxChannel"
+        ruleVariant:
+          type: integer
+          format: int32
+          maximum: 4
+          minimum: 1
+          description: "variant of the motor control, 1 = by parameter 56 ff, 2 =\
+            \ hard, 3 = soft, 4 = very soft"
+    Sx1TrainDto:
+      description: train data of SX1 data
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          $ref: "#/components/schemas/ProgrammerFormat"
+        address:
+          type: integer
+          format: int32
+        twoPartStop:
+          type: boolean
+        vmax:
+          type: integer
+          format: int32
+        afb:
+          type: integer
+          format: int32
+        pulseWidth:
+          type: integer
+          format: int32
+    Sx2ParameterDto:
+      description: value of a single SX2 decoder parameter
+      type: object
+      required:
+        - parameter
+        - value
+      properties:
+        parameter:
+          type: integer
+          format: int32
+        value:
+          type: integer
+          format: int32
+    Sx2ValueDto:
+      description: value to write into a SX2 decoder parameter
+      type: object
+      required:
+        - value
+      properties:
+        value:
+          type: integer
+          format: int32
     SystemFormatEvent:
       description: system format update sent via WebSocket
       type: object
@@ -944,6 +1061,13 @@ components:
           type: boolean
         cacheKey:
           type: string
+    TrainProgrammerDto:
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          $ref: "#/components/schemas/ProgrammerFormat"
     Turnout:
       description: type for a track part
       type: object
@@ -2258,6 +2382,115 @@ paths:
             application/json:
               schema: {}
       summary: Toggle Track Part
+  /api/train-programmer/firmware-version:
+    get:
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FirmwareVersionDto"
+      summary: Read Firmware Version
+      tags:
+        - Train Programmer Resource
+  /api/train-programmer/mode:
+    delete:
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+      summary: Leave Mode
+      tags:
+        - Train Programmer Resource
+  /api/train-programmer/sx2/{parameter}:
+    put:
+      parameters:
+        - name: parameter
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Sx2ValueDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { }
+        "400":
+          description: Bad Request
+      summary: Write Sx 2 Parameter
+      tags:
+        - Train Programmer Resource
+    get:
+      parameters:
+        - name: parameter
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sx2ParameterDto"
+      summary: Read Sx 2 Parameter
+      tags:
+      - Train Programmer Resource
+  /api/train-programmer/{format}:
+    put:
+      parameters:
+      - name: format
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/ProgrammerFormat"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrainProgrammerDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {}
+        "400":
+          description: Bad Request
+      summary: Update
+      tags:
+      - Train Programmer Resource
+    get:
+      parameters:
+      - name: format
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/ProgrammerFormat"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrainProgrammerDto"
+      summary: Get By Id
+      tags:
+      - Train Programmer Resource
   /api/trains:
     get:
       responses:

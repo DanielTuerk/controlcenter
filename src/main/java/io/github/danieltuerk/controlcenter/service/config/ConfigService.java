@@ -58,7 +58,12 @@ public class ConfigService {
             .collect(Collectors.toSet());
     }
 
+    /**
+     * Load the value in its own transaction: the scenario execution calls it from worker threads, which may carry the
+     * propagated request context of an already finished REST call, whose session is closed.
+     */
     @ActivateRequestContext
+    @Transactional
     public String loadValue(String configKey) throws ConfigNotAvailableException {
         return configRepository.findByIdOptional(configKey)
             .orElseThrow(() -> new ConfigNotAvailableException(configKey))

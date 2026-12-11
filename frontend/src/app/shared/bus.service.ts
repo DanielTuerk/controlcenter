@@ -1,5 +1,5 @@
 import {inject, Injectable} from "@angular/core";
-import {HttpClient} from "@angular/common/http";
+import {HttpClient, HttpErrorResponse} from "@angular/common/http";
 import {SnackBar} from "../control-center/common/snack-bar.component";
 import {catchError} from "rxjs/operators";
 import {EMPTY} from "rxjs";
@@ -14,8 +14,12 @@ export class BusService {
   toggleRailVoltage() {
     return this.callBusAction('railvoltage')
     .pipe(
-      catchError((err: any) => {
-        this.snackBar.showError(`can't toggle railvoltage: ${err.message}`);
+      catchError((err: HttpErrorResponse) => {
+        // 502: the central unit refused, e.g. to leave the programmer mode
+        const reason = err.status === 502
+          ? `${err.error}. Retry, or disconnect and power cycle the FCC.`
+          : err.message;
+        this.snackBar.showError(`can't toggle railvoltage: ${reason}`);
         return EMPTY
       })
     ).subscribe();

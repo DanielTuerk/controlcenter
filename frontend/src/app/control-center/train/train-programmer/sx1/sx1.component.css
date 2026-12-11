@@ -1,0 +1,33 @@
+.form-container {
+  padding-bottom: 1rem;
+}
+
+.hint {
+  font-style: italic;
+}
+
+/* covers the whole window, so it is visible wherever the button was clicked, and blocks further clicks */
+.busy-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.busy-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem 2rem;
+  border-radius: 8px;
+  background: #303030;
+  color: #fff;
+}
+
+.busy-content p {
+  margin: 0;
+}

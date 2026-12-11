@@ -1,0 +1,42 @@
+<h2 style="text-align: center">Train Programmer</h2>
+
+<p class="decoder-support">Only Döhler &amp; Haass decoders are supported and tested.</p>
+
+<div class="firmware">
+  <button matButton="outlined" (click)="onReadFirmwareVersion()">Read FCC firmware version</button>
+  @if (firmwareVersion(); as version) {
+    <span class="firmware-version">FCC firmware: <strong>{{ version }}</strong></span>
+  }
+</div>
+
+@if (railVoltageEnabled()) {
+  <p>Can't use programmer with active railvoltage! Please switch off railvoltage to continue.</p>
+} @else {
+@if (programmerMode()) {
+  <div class="programmer-mode" role="status">
+    <button matIconButton
+            aria-label="leave programmer mode"
+            [matTooltip]="'leave programmer mode'"
+            (click)="onLeaveProgrammerMode()">
+      <mat-icon>logout</mat-icon>
+    </button>
+    <p>
+      <strong>Programmer mode is active.</strong> The bus is paused: no feedback, and commands have to wait.
+      The mode ends when you leave this page, with this button (also shown in the footer), or after a while without
+      reading or writing.
+    </p>
+  </div>
+}
+<mat-tab-group [hidden]="railVoltageEnabled()">
+  <mat-tab label="SX1">
+    <div class="tab-content">
+    <app-sx1/>
+    </div>
+  </mat-tab>
+  <mat-tab label="SX2">
+    <div class="tab-content">
+    <app-sx2/>
+    </div>
+  </mat-tab>
+</mat-tab-group>
+}

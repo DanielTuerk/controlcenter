@@ -2,6 +2,7 @@ package io.github.danieltuerk.controlcenter.service.bus;
 
 import io.github.danieltuerk.controlcenter.EventBroadcaster;
 import io.github.danieltuerk.controlcenter.MetricConstants;
+import io.github.danieltuerk.controlcenter.shared.bus.ProgrammerModeEvent;
 import io.github.danieltuerk.controlcenter.shared.bus.RailVoltageEvent;
 import io.github.danieltuerk.controlcenter.shared.bus.SystemFormatEvent;
 import io.github.danieltuerk.controlcenter.shared.device.DeviceConnectionEvent;
@@ -12,6 +13,7 @@ import io.github.danieltuerk.selectrix4java.device.DeviceAccessException;
 import io.github.danieltuerk.selectrix4java.device.DeviceConnectionListener;
 import io.github.danieltuerk.selectrix4java.device.DeviceManager;
 import io.github.danieltuerk.selectrix4java.device.DeviceManager.DEVICE_TYPE;
+import io.github.danieltuerk.selectrix4java.device.Programmer;
 import io.github.danieltuerk.selectrix4java.device.RailVoltageListener;
 import io.github.danieltuerk.selectrix4java.device.SystemFormatListener;
 import io.github.danieltuerk.selectrix4java.device.serial.SerialDevice;
@@ -37,6 +39,7 @@ public class DeviceService {
     private final EventBroadcaster eventBroadcaster;
     private final RailVoltageListener railVoltageListener;
     private final SystemFormatListener systemFormatListener;
+    private final Programmer.ModeListener programmerModeListener;
     private final BusService busService;
     private final MeterRegistry meterRegistry;
     private Device activeDevice;
@@ -57,6 +60,21 @@ public class DeviceService {
 
         railVoltageListener = isOn -> eventBroadcaster.fireEvent(new RailVoltageEvent(isOn));
         systemFormatListener = systemFormat -> eventBroadcaster.fireEvent(new SystemFormatEvent(systemFormat));
+        programmerModeListener = new Programmer.ModeListener() {
+            @Override
+            public void programmerModeEnabled() {
+                fireEvent(true);
+            }
+
+            @Override
+            public void programmerModeDisabled() {
+                fireEvent(false);
+            }
+
+            private void fireEvent(boolean enabled) {
+                eventBroadcaster.fireEvent(new ProgrammerModeEvent(enabled));
+            }
+        };
 
         meterRegistry.gauge(MetricConstants.DEVICE_CONNECTED, this,
                 deviceService -> deviceService.getConnectedDevice().isPresent() ? 1 : 0);
@@ -78,6 +96,7 @@ public class DeviceService {
     public void connect() throws DeviceAccessException {
         if (activeDevice == null) throw new DeviceAccessException("no active device");
         if (activeDevice.isConnected()) throw new DeviceAccessException("device already connected");
+
         activeDevice.connect();
         meterRegistry.counter(MetricConstants.DEVICE_CONNECT_TOTAL).increment();
     }
@@ -106,6 +125,7 @@ public class DeviceService {
                     // add listener to receive state change
                     device.addRailVoltageListener(railVoltageListener);
                     device.addSystemFormatListener(systemFormatListener);
+                    device.programmer().addModeListener(programmerModeListener);
                     // throw initial value, because it could be zero
                     eventBroadcaster.fireEvent(new SystemFormatEvent(busService.getSystemFormat()));
                 }
@@ -115,6 +135,9 @@ public class DeviceService {
             public void disconnected(Device device) {
                 if (device.equals(activeDevice)) {
                     eventBroadcaster.fireEvent(new DeviceConnectionEvent(activeDeviceInfo, false));
+                    device.programmer().removeModeListener(programmerModeListener);
+                    // a lost connection doesn't report the end of the programmer mode
+                    eventBroadcaster.fireEvent(new ProgrammerModeEvent(false));
                     device.removeRailVoltageListener(railVoltageListener);
                     device.removeSystemFormatListener(systemFormatListener);
                 }

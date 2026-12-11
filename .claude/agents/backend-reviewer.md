@@ -17,6 +17,15 @@ Check for:
 - Hibernate runs in `validate` mode. ANY entity field add/change/remove MUST have a matching Flyway migration in `src/main/resources/db/migration/` (next `V1.0.x`). Flag entity changes lacking a migration as blocking.
 - Entities extend `AbstractEntity`, use public fields (no getters/setters), sequence-generated IDs.
 
+**Queries**
+- Bulk operations are one set-based query (window functions if per group). Flag fetch-then-filter and queries in a per-row or per-group loop.
+
+**Hardware boundary**
+- Protocol knowledge (command bytes, decoder encoding) belongs in `selectrix4java`; ControlCenter only uses its typed API. Flag violations.
+- Command bytes, bit layouts and value ranges must match the manufacturer documents in `docs/ext/` (see the
+  `hardware-docs` skill for how to read them). Flag values that look guessed or have no source.
+- Language: documentation, comments and commit messages are in English.
+
 **Caching**
 - Every `@CacheResult` read in a DataProvider must be matched by `@CacheInvalidateAll` (same cache name) on every mutating method, or the frontend reads stale data. Flag mismatches.
 

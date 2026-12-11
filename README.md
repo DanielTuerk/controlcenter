@@ -28,6 +28,9 @@ Start the executable and open http://localhost:8080/.
 
 The data is stored in your user home. (folder: ```.cc```)
 
+An older version refuses to start with a database which was migrated by a newer version.
+Run the executable with ```--help``` to see the start options (e.g. ```--repair``` for the database).
+
 Documentation isn't available for now, please try it out yourself. ;)
 
 ## Development
@@ -35,8 +38,8 @@ Documentation isn't available for now, please try it out yourself. ;)
 
 Build native executable of control-center:
 
-```
-mvn clean package -Dquarkus.native.enabled=true -Dquarkus.native.container-build=true -Pwith-frontend
+```shell script
+./mvnw clean package -Dquarkus.native.enabled=true -Dquarkus.native.container-build=true -Pwith-frontend
 ```
 
 > **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.

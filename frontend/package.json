@@ -33,9 +33,9 @@
   },
   "devDependencies": {
     "@angular/build": "^22.0.3",
-    "@angular/cli": "^22.0.3",
+    "@angular/cli": "^22.3.1",
     "@angular/compiler-cli": "^22.0.2",
-    "@openapitools/openapi-generator-cli": "^2.32.0",
+    "@openapitools/openapi-generator-cli": "^2.44.1",
     "jsdom": "^29.1.1",
     "typescript": "~6.0.3",
     "vitest": "^4.1.11"

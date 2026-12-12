@@ -1,5 +1,6 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {provideRouter} from '@angular/router';
 
 import {ScenarioStatisticComponent} from './scenario-statistic.component';
 
@@ -10,7 +11,7 @@ describe('ScenarioStatisticComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ScenarioStatisticComponent],
-      providers: [provideHttpClientTesting()]
+      providers: [provideHttpClientTesting(), provideRouter([])]
     })
       .compileComponents();
 

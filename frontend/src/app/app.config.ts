@@ -2,7 +2,6 @@ import {HTTP_INTERCEPTORS, provideHttpClient, withXhr} from "@angular/common/htt
 import {provideRouter, withComponentInputBinding} from "@angular/router";
 import {routes} from "./app.routes";
 import {ApplicationConfig, importProvidersFrom} from "@angular/core";
-import {provideAnimationsAsync} from '@angular/platform-browser/animations/async';
 import {MAT_FORM_FIELD_DEFAULT_OPTIONS} from "@angular/material/form-field";
 import {ApiModule, Configuration, ConfigurationParameters} from "../shared/openapi-gen";
 import {environment} from "../env/local.env";
@@ -19,7 +18,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideHttpClient(withXhr()),
     { provide: HTTP_INTERCEPTORS, useClass: HttpErrorInterceptor, multi: true },
-    provideRouter(routes, withComponentInputBinding()), provideAnimationsAsync(),
+    provideRouter(routes, withComponentInputBinding()),
     importProvidersFrom([ApiModule.forRoot(apiConfigFactory)]),
     { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { subscriptSizing: 'dynamic' } }
   ]

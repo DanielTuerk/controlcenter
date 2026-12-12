@@ -1,14 +1,28 @@
 ---
-openapi: 3.1.0
+openapi: 3.0.3
 components:
   schemas:
     ACTION_TYPE:
-      type: string
       enum:
       - CREATE
       - UPDATE
       - DELETE
+      type: string
     AbstractTrackPart:
+      required:
+      - trackPartType
+      type: object
+      properties:
+        id:
+          format: int64
+          type: integer
+        gridPosition:
+          $ref: "#/components/schemas/GridPosition"
+        trackPartType:
+          type: string
+        rotationAngle:
+          format: double
+          type: number
       oneOf:
       - $ref: "#/components/schemas/BlockStraight"
       - $ref: "#/components/schemas/Straight"
@@ -18,24 +32,10 @@ components:
       - $ref: "#/components/schemas/Uncoupler"
       discriminator:
         propertyName: trackPartType
-      type: object
-      properties:
-        id:
-          type: integer
-          format: int64
-        gridPosition:
-          $ref: "#/components/schemas/GridPosition"
-        trackPartType:
-          type: string
-        rotationAngle:
-          type: number
-          format: double
-      required:
-      - trackPartType
     Add:
-      type: object
       required:
       - trackPart
+      type: object
       properties:
         trackPart:
           $ref: "#/components/schemas/AbstractTrackPart"
@@ -47,14 +47,14 @@ components:
         name:
           type: string
     BlockStraight:
-      allOf:
-      - $ref: "#/components/schemas/Straight"
       description: type for a track part
       type: object
+      allOf:
+      - $ref: "#/components/schemas/Straight"
       properties:
         blockLength:
-          type: integer
           format: int32
+          type: integer
         leftTrackBlock:
           $ref: "#/components/schemas/TrackBlock"
         middleTrackBlock:
@@ -64,8 +64,8 @@ components:
         endGridPosition:
           $ref: "#/components/schemas/GridPosition"
         gridLength:
-          type: integer
           format: int32
+          type: integer
         allTrackBlocks:
           type: array
           items:
@@ -76,58 +76,58 @@ components:
       type: object
       properties:
         bus:
-          type: integer
           format: int32
+          type: integer
         address:
-          type: integer
           format: int32
+          type: integer
         bit:
-          type: integer
           format: int32
+          type: integer
         state:
           type: boolean
     BusDataConfiguration:
       type: object
       properties:
         id:
-          type: integer
           format: int64
+          type: integer
         bus:
-          type: integer
           format: int32
+          type: integer
         address:
-          type: integer
           format: int32
+          type: integer
         bit:
-          type: integer
           format: int32
+          type: integer
         bitState:
           type: boolean
     BusDataDto:
       type: object
       properties:
         bus:
-          type: integer
           format: int32
+          type: integer
         address:
-          type: integer
           format: int32
+          type: integer
         value:
-          type: integer
           format: int32
+          type: integer
     BusDataEvent:
       description: bus data update sent via WebSocket
       type: object
       properties:
         bus:
-          type: integer
           format: int32
+          type: integer
         address:
-          type: integer
           format: int32
+          type: integer
         data:
-          type: integer
           format: int32
+          type: integer
         cacheKey:
           type: string
     ChangeTrackDto:
@@ -158,8 +158,8 @@ components:
       type: object
       properties:
         id:
-          type: integer
           format: int64
+          type: integer
         name:
           type: string
         inAutomaticMode:
@@ -169,8 +169,8 @@ components:
       type: object
       properties:
         itemId:
-          type: integer
           format: int64
+          type: integer
     ConstructionDto:
       type: object
       properties:
@@ -178,21 +178,23 @@ components:
           type: string
     CurrentConstructionChangeEvent:
       description: Train status update sent via WebSocket
+      required:
+      - construction
       type: object
       properties:
         cacheKey:
           type: string
         construction:
           $ref: "#/components/schemas/Construction"
-      required:
-      - construction
     Curve:
       description: type for a track part
+      required:
+      - trackPartType
       type: object
       properties:
         id:
-          type: integer
           format: int64
+          type: integer
         gridPosition:
           $ref: "#/components/schemas/GridPosition"
         trackPartType:
@@ -204,48 +206,46 @@ components:
         lastGridPosition:
           $ref: "#/components/schemas/GridPosition"
         rotationAngle:
-          type: number
           format: double
-      required:
-      - trackPartType
+          type: number
     DEVICE_TYPE:
-      type: string
       enum:
       - SERIAL
       - TEST
-    DIRECTION:
       type: string
+    DIRECTION:
       enum:
       - HORIZONTAL
       - VERTICAL
-    DIRECTION1:
       type: string
+    DIRECTION1:
       enum:
       - BOTTOM_RIGHT
       - BOTTOM_LEFT
       - TOP_LEFT
       - TOP_RIGHT
-    DIRECTION2:
       type: string
+    DIRECTION2:
       enum:
       - RIGHT
       - LEFT
+      type: string
     DRIVING_DIRECTION:
-      type: string
       enum:
       - FORWARD
       - BACKWARD
+      type: string
     DRIVING_DIRECTION1:
-      type: string
       enum:
       - FORWARD
       - BACKWARD
-    DRIVING_LEVEL_ADJUST_TYPE:
       type: string
+    DRIVING_LEVEL_ADJUST_TYPE:
       enum:
       - NONE
       - ENTER
       - EXIT
+      type: string
     DeviceConnectionEvent:
       description: bus status update sent via WebSocket
       type: object
@@ -261,14 +261,14 @@ components:
       type: object
       properties:
         itemId:
-          type: integer
           format: int64
+          type: integer
     DeviceInfo:
       type: object
       properties:
         id:
-          type: integer
           format: int64
+          type: integer
         key:
           type: string
         type:
@@ -277,78 +277,77 @@ components:
       type: object
       properties:
         id:
-          type: integer
           format: int64
+          type: integer
         stateOnConfig:
           $ref: "#/components/schemas/BusDataConfiguration"
         stateOffConfig:
           $ref: "#/components/schemas/BusDataConfiguration"
-    FirmwareVersionDto:
-      description: firmware version of the FCC central unit
-      type: object
-      required:
-        - major
-        - minor
-        - version
-      properties:
-        major:
-          description: main version number
-          type: integer
-          format: int32
-        minor:
-          description: secondary version number
-          type: integer
-          format: int32
-        version:
-          description: "formatted version, e.g. 1.05"
-          type: string
     FUNCTION:
-      type: string
       enum:
       - HP0
       - HP1
       - HP2
       - HP0_SH1
+      type: string
+    FirmwareVersionDto:
+      description: firmware version of the FCC central unit
+      required:
+      - major
+      - minor
+      - version
+      type: object
+      properties:
+        major:
+          format: int32
+          description: main version number
+          type: integer
+        minor:
+          format: int32
+          description: secondary version number
+          type: integer
+        version:
+          description: "formatted version, e.g. 1.05"
+          type: string
     GridPosition:
       type: object
       properties:
         id:
-          type: integer
           format: int64
+          type: integer
         x:
-          type: integer
           format: int32
+          type: integer
         "y":
-          type: integer
           format: int32
+          type: integer
     LocalDateTime:
-      type: string
       format: date-time
-      examples:
-      - 2022-03-10T12:15:50
+      type: string
+      example: 2022-03-10T12:15:50
     Move:
-      type: object
       required:
       - trackPartId
       - gridPosition
+      type: object
       properties:
         trackPartId:
-          type: integer
           format: int64
+          type: integer
         gridPosition:
           $ref: "#/components/schemas/GridPosition"
     PLAYER_STATE:
-      type: string
       enum:
       - START
       - STOP
-    PRESENTATION:
       type: string
+    PRESENTATION:
       enum:
       - LEFT_TO_RIGHT
       - RIGHT_TO_LEFT
       - BOTTOM_TO_TOP
       - TOP_TO_BOTTOM
+      type: string
     PlayerEvent:
       description: bus status update sent via WebSocket
       type: object
@@ -359,10 +358,10 @@ components:
           $ref: "#/components/schemas/PLAYER_STATE"
     ProgrammerFormat:
       description: format for train data
-      type: string
       enum:
       - SX1
       - SX1_EXTENDED
+      type: string
     ProgrammerModeEvent:
       description: programmer mode update sent via WebSocket
       type: object
@@ -372,12 +371,11 @@ components:
         enabled:
           type: boolean
     RECORDING_STATE:
-      type: string
       enum:
       - START
       - STOP
-    ROUTE_RUN_STATE:
       type: string
+    ROUTE_RUN_STATE:
       enum:
       - PREPARED
       - RESERVED
@@ -386,8 +384,8 @@ components:
       - FAILED
       - SKIPPED
       - CANCELED
-    RUN_STATE:
       type: string
+    RUN_STATE:
       enum:
       - NONE
       - SCHEDULED
@@ -396,6 +394,7 @@ components:
       - STOPPED
       - SUCCESS
       - FAILED
+      type: string
     RailVoltageEvent:
       description: railvoltage status update sent via WebSocket
       type: object
@@ -415,21 +414,21 @@ components:
         filePath:
           type: string
     Rotate:
-      type: object
       required:
       - trackPartId
+      type: object
       properties:
         trackPartId:
-          type: integer
           format: int64
+          type: integer
         value:
           type: string
     Route:
       type: object
       properties:
         id:
-          type: integer
           format: int64
+          type: integer
         name:
           type: string
         start:
@@ -445,8 +444,8 @@ components:
         track:
           $ref: "#/components/schemas/Track"
         allTrackBlocksToDrive:
-          type: array
           uniqueItems: true
+          type: array
           items:
             $ref: "#/components/schemas/TrackBlock"
     RouteDataChangedEvent:
@@ -454,34 +453,34 @@ components:
       type: object
       properties:
         itemId:
-          type: integer
           format: int64
+          type: integer
         type:
           $ref: "#/components/schemas/ACTION_TYPE"
     RouteSequence:
       type: object
       properties:
         id:
-          type: integer
           format: int64
-        position:
           type: integer
+        position:
           format: int32
+          type: integer
         route:
           $ref: "#/components/schemas/Route"
         endDelayInSeconds:
-          type: integer
           format: int32
+          type: integer
     RouteStateEvent:
       description: scenario status update sent via WebSocket
       type: object
       properties:
         scenarioId:
-          type: integer
           format: int64
+          type: integer
         routeSequenceId:
-          type: integer
           format: int64
+          type: integer
         state:
           $ref: "#/components/schemas/ROUTE_RUN_STATE"
         message:
@@ -495,19 +494,18 @@ components:
         dirty:
           type: boolean
     SIGNAL_TYPE:
-      type: string
       enum:
       - BLOCK
       - ENTER
       - EXIT
       - BEFORE
-    STATE:
       type: string
+    STATE:
       enum:
       - SUCCESS
       - FAILED
-    SYSTEM_FORMAT:
       type: string
+    SYSTEM_FORMAT:
       enum:
       - UNKNOWN
       - ONLY_SX1
@@ -517,12 +515,13 @@ components:
       - SX1_SX2_MM
       - ONLY_MM
       - SX1_SX2_DCC_MM
+      type: string
     Scenario:
       type: object
       properties:
         id:
-          type: integer
           format: int64
+          type: integer
         name:
           type: string
         cron:
@@ -532,8 +531,8 @@ components:
         trainDrivingDirection:
           $ref: "#/components/schemas/DRIVING_DIRECTION1"
         startDrivingLevel:
-          type: integer
           format: int32
+          type: integer
         routeSequences:
           type: array
           items:
@@ -543,8 +542,8 @@ components:
       type: object
       properties:
         itemId:
-          type: integer
           format: int64
+          type: integer
         type:
           $ref: "#/components/schemas/ACTION_TYPE"
     ScenarioScheduleEvent:
@@ -552,21 +551,20 @@ components:
       type: object
       properties:
         scenarioId:
-          type: integer
           format: int64
+          type: integer
         "on":
           type: boolean
         cron:
-          type:
-          - string
-          - "null"
+          type: string
+          nullable: true
     ScenarioStateEvent:
       description: scenario status update sent via WebSocket
       type: object
       properties:
         itemId:
-          type: integer
           format: int64
+          type: integer
         cacheKey:
           type: string
         state:
@@ -575,22 +573,22 @@ components:
       type: object
       properties:
         scenarioId:
-          type: integer
           format: int64
+          type: integer
         lastRun:
           $ref: "#/components/schemas/LocalDateTime"
         total:
-          type: integer
           format: int32
+          type: integer
         failed:
-          type: integer
           format: int32
+          type: integer
         successful:
-          type: integer
           format: int32
-        averageRunTimeInMillis:
           type: integer
+        averageRunTimeInMillis:
           format: int64
+          type: integer
         runs:
           type: array
           items:
@@ -603,8 +601,8 @@ components:
         end:
           $ref: "#/components/schemas/LocalDateTime"
         averageRunTimeInMillis:
-          type: integer
           format: int64
+          type: integer
         state:
           $ref: "#/components/schemas/STATE"
     ScenariosChangedEvent:
@@ -614,10 +612,10 @@ components:
         dirty:
           type: boolean
     Signal:
-      allOf:
-      - $ref: "#/components/schemas/Straight"
       description: type for a track part
       type: object
+      allOf:
+      - $ref: "#/components/schemas/Straight"
       properties:
         type:
           $ref: "#/components/schemas/SIGNAL_TYPE"
@@ -642,8 +640,8 @@ components:
       type: object
       properties:
         signalId:
-          type: integer
           format: int64
+          type: integer
         signalFunction:
           $ref: "#/components/schemas/FUNCTION"
         cacheKey:
@@ -652,8 +650,8 @@ components:
       type: object
       properties:
         id:
-          type: integer
           format: int64
+          type: integer
         name:
           type: string
         platforms:
@@ -665,8 +663,8 @@ components:
       type: object
       properties:
         ttlInMs:
-          type: integer
           format: int64
+          type: integer
         stationInfo:
           $ref: "#/components/schemas/StationInfo"
         sourceStationName:
@@ -678,8 +676,8 @@ components:
       type: object
       properties:
         ttlInMs:
-          type: integer
           format: int64
+          type: integer
         stationInfo:
           $ref: "#/components/schemas/StationInfo"
         target:
@@ -691,8 +689,8 @@ components:
       type: object
       properties:
         itemId:
-          type: integer
           format: int64
+          type: integer
     StationDto:
       type: object
       properties:
@@ -706,8 +704,8 @@ components:
       type: object
       properties:
         stationId:
-          type: integer
           format: int64
+          type: integer
         platform:
           type: string
         train:
@@ -722,8 +720,8 @@ components:
       type: object
       properties:
         id:
-          type: integer
           format: int64
+          type: integer
         name:
           type: string
         blockStraights:
@@ -734,114 +732,114 @@ components:
       type: object
       properties:
         id:
-          type: integer
           format: int64
+          type: integer
         name:
           type: string
         blockStraightIds:
           type: array
           items:
-            type: integer
             format: int64
+            type: integer
     Straight:
       description: type for a track part
+      required:
+      - trackPartType
       type: object
       properties:
         id:
-          type: integer
           format: int64
+          type: integer
         gridPosition:
           $ref: "#/components/schemas/GridPosition"
         trackPartType:
           type: string
         direction:
           $ref: "#/components/schemas/DIRECTION"
-      required:
-      - trackPartType
     Sx1AuxChannel:
       description: "use of the auxiliary channel (address of the train + 1) and the\
         \ function mapping of a SX1 decoder, MAPPING_WITHOUT_AUX requires AFB"
-      type: string
       enum:
-        - NONE
-        - AUX_WITHOUT_MAPPING
-        - AUX_WITH_MAPPING
-        - MAPPING_WITHOUT_AUX
+      - NONE
+      - AUX_WITHOUT_MAPPING
+      - AUX_WITH_MAPPING
+      - MAPPING_WITHOUT_AUX
+      type: string
     Sx1ExtendedTrainDto:
       description: "train data of SX1 extended data. The Doehler & Haass decoder overwrites\
         \ its SX1 base data when they are read or written, so write the base data\
         \ again afterwards."
-      type: object
       required:
       - type
+      type: object
       properties:
         type:
           $ref: "#/components/schemas/ProgrammerFormat"
         swapRailConnection:
-          type: boolean
           description: swap the rail connections
+          type: boolean
         swapEngineConnection:
-          type: boolean
           description: swap the motor connections
+          type: boolean
         swapLightConnection:
-          type: boolean
           description: swap the light connections
-        afb:
           type: boolean
+        afb:
           description: automatic acceleration and braking control (AFB) is active
+          type: boolean
         auxChannel:
           $ref: "#/components/schemas/Sx1AuxChannel"
         ruleVariant:
-          type: integer
           format: int32
-          maximum: 4
-          minimum: 1
           description: "variant of the motor control, 1 = by parameter 56 ff, 2 =\
             \ hard, 3 = soft, 4 = very soft"
+          maximum: 4
+          minimum: 1
+          type: integer
     Sx1TrainDto:
       description: train data of SX1 data
-      type: object
       required:
       - type
+      type: object
       properties:
         type:
           $ref: "#/components/schemas/ProgrammerFormat"
         address:
-          type: integer
           format: int32
+          type: integer
         twoPartStop:
           type: boolean
         vmax:
-          type: integer
           format: int32
+          type: integer
         afb:
-          type: integer
           format: int32
+          type: integer
         pulseWidth:
-          type: integer
           format: int32
+          type: integer
     Sx2ParameterDto:
       description: value of a single SX2 decoder parameter
-      type: object
       required:
-        - parameter
-        - value
+      - parameter
+      - value
+      type: object
       properties:
         parameter:
-          type: integer
           format: int32
+          type: integer
         value:
-          type: integer
           format: int32
+          type: integer
     Sx2ValueDto:
       description: value to write into a SX2 decoder parameter
-      type: object
       required:
-        - value
+      - value
+      type: object
       properties:
         value:
-          type: integer
           format: int32
+          type: integer
     SystemFormatEvent:
       description: system format update sent via WebSocket
       type: object
@@ -854,8 +852,8 @@ components:
       type: object
       properties:
         trackBlocks:
-          type: array
           uniqueItems: true
+          type: array
           items:
             $ref: "#/components/schemas/TrackBlock"
         trackFunctions:
@@ -867,24 +865,24 @@ components:
           items:
             $ref: "#/components/schemas/GridPosition"
         length:
-          type: integer
           format: int32
+          type: integer
     TrackBlock:
       type: object
       properties:
         id:
-          type: integer
           format: int64
+          type: integer
         blockFunction:
           $ref: "#/components/schemas/BusDataConfiguration"
         name:
           type: string
         forwardTargetDrivingLevel:
-          type: integer
           format: int32
+          type: integer
         backwardTargetDrivingLevel:
-          type: integer
           format: int32
+          type: integer
         drivingLevelAdjustType:
           $ref: "#/components/schemas/DRIVING_LEVEL_ADJUST_TYPE"
         feedback:
@@ -896,8 +894,8 @@ components:
       type: object
       properties:
         itemId:
-          type: integer
           format: int64
+          type: integer
         type:
           $ref: "#/components/schemas/ACTION_TYPE"
     TrackChangedEvent:
@@ -911,8 +909,8 @@ components:
       type: object
       properties:
         trackPartId:
-          type: integer
           format: int64
+          type: integer
         occupied:
           type: boolean
         cacheKey:
@@ -922,15 +920,15 @@ components:
       type: object
       properties:
         itemId:
-          type: integer
           format: int64
+          type: integer
     TrackPartStateEvent:
       description: track status update sent via WebSocket
       type: object
       properties:
         trackPartId:
-          type: integer
           format: int64
+          type: integer
         configuration:
           $ref: "#/components/schemas/BusDataConfiguration"
         state:
@@ -941,28 +939,28 @@ components:
       type: object
       properties:
         id:
-          type: integer
           format: int64
-        address:
           type: integer
+        address:
           format: int32
+          type: integer
         name:
           type: string
         functions:
-          type: array
           uniqueItems: true
+          type: array
           items:
             $ref: "#/components/schemas/TrainFunction"
         addressByte:
-          type: integer
           format: int8
+          type: integer
     TrainDataChangedEvent:
       description: Trains update sent via WebSocket
       type: object
       properties:
         trainId:
-          type: integer
           format: int64
+          type: integer
         type:
           $ref: "#/components/schemas/ACTION_TYPE"
     TrainDrivingDirectionEvent:
@@ -970,8 +968,8 @@ components:
       type: object
       properties:
         trainId:
-          type: integer
           format: int64
+          type: integer
         direction:
           $ref: "#/components/schemas/DRIVING_DIRECTION"
         cacheKey:
@@ -981,11 +979,11 @@ components:
       type: object
       properties:
         trainId:
-          type: integer
           format: int64
-        speed:
           type: integer
+        speed:
           format: int32
+          type: integer
         cacheKey:
           type: string
     TrainDto:
@@ -994,8 +992,8 @@ components:
         name:
           type: string
         address:
-          type: integer
           format: int32
+          type: integer
         functions:
           type: array
           items:
@@ -1004,8 +1002,8 @@ components:
       type: object
       properties:
         id:
-          type: integer
           format: int64
+          type: integer
         alias:
           type: string
         configuration:
@@ -1015,8 +1013,8 @@ components:
       type: object
       properties:
         trainId:
-          type: integer
           format: int64
+          type: integer
         function:
           $ref: "#/components/schemas/TrainFunction"
         state:
@@ -1028,8 +1026,8 @@ components:
       type: object
       properties:
         trainId:
-          type: integer
           format: int64
+          type: integer
         state:
           type: boolean
         cacheKey:
@@ -1039,13 +1037,13 @@ components:
       type: object
       properties:
         trackPartId:
-          type: integer
           format: int64
+          type: integer
         enter:
           type: boolean
         trainAddress:
-          type: integer
           format: int32
+          type: integer
         trainDirection:
           $ref: "#/components/schemas/DRIVING_DIRECTION1"
         cacheKey:
@@ -1055,26 +1053,28 @@ components:
       type: object
       properties:
         trainId:
-          type: integer
           format: int64
+          type: integer
         state:
           type: boolean
         cacheKey:
           type: string
     TrainProgrammerDto:
-      type: object
       required:
       - type
+      type: object
       properties:
         type:
           $ref: "#/components/schemas/ProgrammerFormat"
     Turnout:
       description: type for a track part
+      required:
+      - trackPartType
       type: object
       properties:
         id:
-          type: integer
           format: int64
+          type: integer
         gridPosition:
           $ref: "#/components/schemas/GridPosition"
         trackPartType:
@@ -1091,13 +1091,11 @@ components:
           $ref: "#/components/schemas/GridPosition"
         nextGridPositionForStateBranchToRight:
           $ref: "#/components/schemas/GridPosition"
-      required:
-      - trackPartType
     Uncoupler:
-      allOf:
-      - $ref: "#/components/schemas/Straight"
       description: type for a track part
       type: object
+      allOf:
+      - $ref: "#/components/schemas/Straight"
       properties:
         toggleFunction:
           $ref: "#/components/schemas/BusDataConfiguration"
@@ -1117,24 +1115,25 @@ paths:
       - name: address
         in: query
         schema:
-          type: integer
           format: int32
+          type: integer
       - name: bus
         in: query
         schema:
-          type: integer
           format: int32
+          type: integer
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                type: integer
                 format: int32
+                type: integer
       summary: Bus Data
       tags:
       - Bus Resource
+      operationId: apiBusBusAddressDataGet
   /api/bus/bus-bit:
     post:
       requestBody:
@@ -1154,6 +1153,7 @@ paths:
       summary: Bus Data
       tags:
       - Bus Resource
+      operationId: apiBusBusBitPost
   /api/bus/bus-data:
     post:
       requestBody:
@@ -1173,6 +1173,7 @@ paths:
       summary: Bus Data
       tags:
       - Bus Resource
+      operationId: apiBusBusDataPost
   /api/bus/playback/list:
     get:
       responses:
@@ -1186,6 +1187,7 @@ paths:
       summary: List Playbacks
       tags:
       - Bus Resource
+      operationId: apiBusPlaybackListGet
   /api/bus/railvoltage:
     post:
       responses:
@@ -1197,6 +1199,7 @@ paths:
       summary: Update Rail Voltage
       tags:
       - Bus Resource
+      operationId: apiBusRailvoltagePost
     get:
       responses:
         "200":
@@ -1208,14 +1211,15 @@ paths:
       summary: Fetch Railvoltage State
       tags:
       - Bus Resource
+      operationId: apiBusRailvoltageGet
   /api/bus/start-bus-player:
     post:
       parameters:
       - name: playbackSpeed
         in: query
         schema:
-          type: integer
           format: int32
+          type: integer
       - name: record
         in: query
         schema:
@@ -1229,6 +1233,7 @@ paths:
       summary: Start Bus Player
       tags:
       - Bus Resource
+      operationId: apiBusStartBusPlayerPost
   /api/bus/start-recording-bus:
     post:
       responses:
@@ -1240,6 +1245,7 @@ paths:
       summary: Start Recording Bus
       tags:
       - Bus Resource
+      operationId: apiBusStartRecordingBusPost
   /api/bus/start-tracking-bus:
     post:
       requestBody:
@@ -1259,6 +1265,7 @@ paths:
       summary: Start Tracking Bus
       tags:
       - Bus Resource
+      operationId: apiBusStartTrackingBusPost
   /api/bus/stop-bus-player:
     post:
       responses:
@@ -1270,6 +1277,7 @@ paths:
       summary: Stop Bus Player
       tags:
       - Bus Resource
+      operationId: apiBusStopBusPlayerPost
   /api/bus/stop-recording-bus:
     post:
       responses:
@@ -1281,6 +1289,7 @@ paths:
       summary: Stop Recording Bus
       tags:
       - Bus Resource
+      operationId: apiBusStopRecordingBusPost
   /api/bus/stop-tracking-bus:
     post:
       requestBody:
@@ -1300,6 +1309,7 @@ paths:
       summary: Stop Tracking Bus
       tags:
       - Bus Resource
+      operationId: apiBusStopTrackingBusPost
   /api/bus/system-format:
     post:
       responses:
@@ -1311,6 +1321,7 @@ paths:
       summary: Switch System Format
       tags:
       - Bus Resource
+      operationId: apiBusSystemFormatPost
     get:
       responses:
         "200":
@@ -1322,6 +1333,7 @@ paths:
       summary: Fetch System Format State
       tags:
       - Bus Resource
+      operationId: apiBusSystemFormatGet
   /api/config:
     get:
       responses:
@@ -1330,13 +1342,14 @@ paths:
           content:
             application/json:
               schema:
-                type: array
                 uniqueItems: true
+                type: array
                 items:
                   $ref: "#/components/schemas/ConfigItem"
       summary: List All
       tags:
       - Config Resource
+      operationId: apiConfigGet
   /api/config/{key}:
     put:
       parameters:
@@ -1360,6 +1373,7 @@ paths:
       summary: Update
       tags:
       - Config Resource
+      operationId: apiConfigKeyPut
     get:
       parameters:
       - name: key
@@ -1377,6 +1391,7 @@ paths:
       summary: Load Value
       tags:
       - Config Resource
+      operationId: apiConfigKeyGet
   /api/constructions:
     get:
       responses:
@@ -1391,6 +1406,7 @@ paths:
       summary: List All
       tags:
       - Construction Resource
+      operationId: apiConstructionsGet
     post:
       requestBody:
         content:
@@ -1410,6 +1426,7 @@ paths:
       summary: Create
       tags:
       - Construction Resource
+      operationId: apiConstructionsPost
   /api/constructions/{id}:
     put:
       parameters:
@@ -1417,8 +1434,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       requestBody:
         content:
           application/json:
@@ -1437,14 +1454,15 @@ paths:
       summary: Update
       tags:
       - Construction Resource
+      operationId: apiConstructionsIdPut
     get:
       parameters:
       - name: id
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -1455,14 +1473,15 @@ paths:
       summary: Get By Id
       tags:
       - Construction Resource
+      operationId: apiConstructionsIdGet
     delete:
       parameters:
       - name: id
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -1472,14 +1491,15 @@ paths:
       summary: Delete
       tags:
       - Construction Resource
+      operationId: apiConstructionsIdDelete
   /api/current-construction:
     post:
       requestBody:
         content:
           text/plain:
             schema:
-              type: integer
               format: int64
+              type: integer
         required: true
       responses:
         "200":
@@ -1491,6 +1511,7 @@ paths:
       summary: Set Current
       tags:
       - Current Construction Resource
+      operationId: apiCurrentConstructionPost
     get:
       responses:
         "200":
@@ -1502,6 +1523,7 @@ paths:
       summary: Get Current
       tags:
       - Current Construction Resource
+      operationId: apiCurrentConstructionGet
   /api/devices:
     get:
       responses:
@@ -1516,6 +1538,7 @@ paths:
       summary: List All
       tags:
       - Device Resource
+      operationId: apiDevicesGet
     post:
       requestBody:
         content:
@@ -1535,6 +1558,7 @@ paths:
       summary: Create
       tags:
       - Device Resource
+      operationId: apiDevicesPost
   /api/devices/available:
     get:
       responses:
@@ -1549,6 +1573,7 @@ paths:
       summary: Get Available
       tags:
       - Device Resource
+      operationId: apiDevicesAvailableGet
   /api/devices/disconnect:
     post:
       responses:
@@ -1560,6 +1585,7 @@ paths:
       summary: Disconnect
       tags:
       - Device Resource
+      operationId: apiDevicesDisconnectPost
   /api/devices/{id}:
     put:
       parameters:
@@ -1567,8 +1593,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       requestBody:
         content:
           application/json:
@@ -1587,14 +1613,15 @@ paths:
       summary: Update
       tags:
       - Device Resource
+      operationId: apiDevicesIdPut
     get:
       parameters:
       - name: id
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -1605,14 +1632,15 @@ paths:
       summary: Get By Id
       tags:
       - Device Resource
+      operationId: apiDevicesIdGet
     delete:
       parameters:
       - name: id
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -1622,6 +1650,7 @@ paths:
       summary: Delete
       tags:
       - Device Resource
+      operationId: apiDevicesIdDelete
   /api/devices/{id}/connect:
     post:
       parameters:
@@ -1629,8 +1658,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -1640,6 +1669,7 @@ paths:
       summary: Connect
       tags:
       - Device Resource
+      operationId: apiDevicesIdConnectPost
   /api/devtool/bus-dump:
     get:
       responses:
@@ -1652,6 +1682,7 @@ paths:
       summary: Create Bus Dump
       tags:
       - Dev Tool Resource
+      operationId: apiDevtoolBusDumpGet
   /api/devtool/bus-dump/list:
     get:
       responses:
@@ -1665,6 +1696,7 @@ paths:
       summary: List Bus Dumps
       tags:
       - Dev Tool Resource
+      operationId: apiDevtoolBusDumpListGet
   /api/devtool/bus-dump/load/{fileName}:
     post:
       parameters:
@@ -1682,6 +1714,7 @@ paths:
       summary: Load Bus Data Dump
       tags:
       - Dev Tool Resource
+      operationId: apiDevtoolBusDumpLoadFileNamePost
   /api/devtool/event-dump:
     get:
       responses:
@@ -1694,6 +1727,7 @@ paths:
       summary: Create Event Dump
       tags:
       - Dev Tool Resource
+      operationId: apiDevtoolEventDumpGet
   /api/devtool/event-dump/list:
     get:
       responses:
@@ -1707,6 +1741,7 @@ paths:
       summary: List Event Dumps
       tags:
       - Dev Tool Resource
+      operationId: apiDevtoolEventDumpListGet
   /api/devtool/event-dump/load/{fileName}:
     post:
       parameters:
@@ -1724,6 +1759,7 @@ paths:
       summary: Load Event Dump
       tags:
       - Dev Tool Resource
+      operationId: apiDevtoolEventDumpLoadFileNamePost
   /api/routes:
     get:
       responses:
@@ -1738,6 +1774,7 @@ paths:
       summary: List All
       tags:
       - Route Resource
+      operationId: apiRoutesGet
     post:
       requestBody:
         content:
@@ -1757,6 +1794,7 @@ paths:
       summary: Create
       tags:
       - Route Resource
+      operationId: apiRoutesPost
   /api/routes/build-track:
     post:
       requestBody:
@@ -1777,6 +1815,7 @@ paths:
       summary: Build Track
       tags:
       - Route Resource
+      operationId: apiRoutesBuildTrackPost
   /api/routes/{id}:
     put:
       parameters:
@@ -1784,8 +1823,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       requestBody:
         content:
           application/json:
@@ -1804,14 +1843,15 @@ paths:
       summary: Update
       tags:
       - Route Resource
+      operationId: apiRoutesIdPut
     get:
       parameters:
       - name: id
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -1822,14 +1862,15 @@ paths:
       summary: Get By Id
       tags:
       - Route Resource
+      operationId: apiRoutesIdGet
     delete:
       parameters:
       - name: id
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -1839,6 +1880,7 @@ paths:
       summary: Delete
       tags:
       - Route Resource
+      operationId: apiRoutesIdDelete
   /api/scenarios:
     get:
       responses:
@@ -1853,6 +1895,7 @@ paths:
       summary: List All
       tags:
       - Scenario Resource
+      operationId: apiScenariosGet
     post:
       requestBody:
         content:
@@ -1872,6 +1915,7 @@ paths:
       summary: Create
       tags:
       - Scenario Resource
+      operationId: apiScenariosPost
   /api/scenarios/cancel-all:
     post:
       responses:
@@ -1883,6 +1927,7 @@ paths:
       summary: Cancel All
       tags:
       - Scenario Resource
+      operationId: apiScenariosCancelAllPost
   /api/scenarios/schedule-all:
     post:
       responses:
@@ -1894,6 +1939,7 @@ paths:
       summary: Schedule All
       tags:
       - Scenario Resource
+      operationId: apiScenariosScheduleAllPost
   /api/scenarios/unschedule-all:
     post:
       responses:
@@ -1905,6 +1951,7 @@ paths:
       summary: Unschedule All
       tags:
       - Scenario Resource
+      operationId: apiScenariosUnscheduleAllPost
   /api/scenarios/{id}:
     put:
       parameters:
@@ -1912,8 +1959,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       requestBody:
         content:
           application/json:
@@ -1932,14 +1979,15 @@ paths:
       summary: Update
       tags:
       - Scenario Resource
+      operationId: apiScenariosIdPut
     get:
       parameters:
       - name: id
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -1950,14 +1998,15 @@ paths:
       summary: Get By Id
       tags:
       - Scenario Resource
+      operationId: apiScenariosIdGet
     delete:
       parameters:
       - name: id
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -1967,6 +2016,7 @@ paths:
       summary: Delete
       tags:
       - Scenario Resource
+      operationId: apiScenariosIdDelete
   /api/scenarios/{id}/cancel:
     post:
       parameters:
@@ -1974,8 +2024,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -1985,6 +2035,7 @@ paths:
       summary: Cancel
       tags:
       - Scenario Resource
+      operationId: apiScenariosIdCancelPost
   /api/scenarios/{id}/schedule:
     post:
       parameters:
@@ -1992,8 +2043,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -2003,6 +2054,7 @@ paths:
       summary: Schedule
       tags:
       - Scenario Resource
+      operationId: apiScenariosIdSchedulePost
   /api/scenarios/{id}/start:
     post:
       parameters:
@@ -2010,8 +2062,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -2021,6 +2073,7 @@ paths:
       summary: Start
       tags:
       - Scenario Resource
+      operationId: apiScenariosIdStartPost
   /api/scenarios/{id}/statistic:
     get:
       parameters:
@@ -2028,8 +2081,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -2040,6 +2093,7 @@ paths:
       summary: Scenario Statistic
       tags:
       - Scenario Resource
+      operationId: apiScenariosIdStatisticGet
   /api/scenarios/{id}/unschedule:
     post:
       parameters:
@@ -2047,8 +2101,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -2058,6 +2112,7 @@ paths:
       summary: Unschedule
       tags:
       - Scenario Resource
+      operationId: apiScenariosIdUnschedulePost
   /api/stations:
     get:
       responses:
@@ -2072,6 +2127,7 @@ paths:
       summary: List All
       tags:
       - Station Resource
+      operationId: apiStationsGet
     post:
       requestBody:
         content:
@@ -2091,6 +2147,7 @@ paths:
       summary: Create
       tags:
       - Station Resource
+      operationId: apiStationsPost
   /api/stations/{id}:
     put:
       parameters:
@@ -2098,8 +2155,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       requestBody:
         content:
           application/json:
@@ -2118,14 +2175,15 @@ paths:
       summary: Update
       tags:
       - Station Resource
+      operationId: apiStationsIdPut
     get:
       parameters:
       - name: id
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -2136,14 +2194,15 @@ paths:
       summary: Get By Id
       tags:
       - Station Resource
+      operationId: apiStationsIdGet
     delete:
       parameters:
       - name: id
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -2153,6 +2212,7 @@ paths:
       summary: Delete
       tags:
       - Station Resource
+      operationId: apiStationsIdDelete
   /api/track:
     get:
       tags:
@@ -2167,6 +2227,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/AbstractTrackPart"
       summary: List All
+      operationId: apiTrackGet
     put:
       tags:
       - track
@@ -2185,6 +2246,7 @@ paths:
         "400":
           description: Bad Request
       summary: Change
+      operationId: apiTrackPut
   /api/track-block:
     get:
       tags:
@@ -2199,6 +2261,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/TrackBlock"
       summary: List All
+      operationId: apiTrackBlockGet
     post:
       tags:
       - track
@@ -2218,6 +2281,7 @@ paths:
         "400":
           description: Bad Request
       summary: Create
+      operationId: apiTrackBlockPost
   /api/track-block/{id}:
     put:
       tags:
@@ -2227,8 +2291,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       requestBody:
         content:
           application/json:
@@ -2244,6 +2308,7 @@ paths:
         "400":
           description: Bad Request
       summary: Update
+      operationId: apiTrackBlockIdPut
     get:
       tags:
       - track
@@ -2252,8 +2317,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -2262,6 +2327,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TrackBlock"
       summary: Get By Id
+      operationId: apiTrackBlockIdGet
     delete:
       tags:
       - track
@@ -2270,8 +2336,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -2279,6 +2345,7 @@ paths:
             application/json:
               schema: {}
       summary: Delete
+      operationId: apiTrackBlockIdDelete
   /api/track/{id}:
     put:
       tags:
@@ -2288,8 +2355,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       requestBody:
         content:
           application/json:
@@ -2305,6 +2372,7 @@ paths:
         "400":
           description: Bad Request
       summary: Update
+      operationId: apiTrackIdPut
     get:
       tags:
       - track
@@ -2313,8 +2381,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -2323,6 +2391,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/AbstractTrackPart"
       summary: Load Track Part
+      operationId: apiTrackIdGet
     delete:
       tags:
       - track
@@ -2331,8 +2400,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -2340,6 +2409,7 @@ paths:
             application/json:
               schema: {}
       summary: Delete
+      operationId: apiTrackIdDelete
   /api/track/{id}/switch-signal:
     post:
       tags:
@@ -2349,8 +2419,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       requestBody:
         content:
           text/plain:
@@ -2364,6 +2434,7 @@ paths:
             application/json:
               schema: {}
       summary: Switch Signal
+      operationId: apiTrackIdSwitchSignalPost
   /api/track/{id}/toggle:
     post:
       tags:
@@ -2373,8 +2444,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -2382,6 +2453,7 @@ paths:
             application/json:
               schema: {}
       summary: Toggle Track Part
+      operationId: apiTrackIdTogglePost
   /api/train-programmer/firmware-version:
     get:
       responses:
@@ -2393,7 +2465,8 @@ paths:
                 $ref: "#/components/schemas/FirmwareVersionDto"
       summary: Read Firmware Version
       tags:
-        - Train Programmer Resource
+      - Train Programmer Resource
+      operationId: apiTrainProgrammerFirmwareVersionGet
   /api/train-programmer/mode:
     delete:
       responses:
@@ -2404,16 +2477,17 @@ paths:
               schema: {}
       summary: Leave Mode
       tags:
-        - Train Programmer Resource
+      - Train Programmer Resource
+      operationId: apiTrainProgrammerModeDelete
   /api/train-programmer/sx2/{parameter}:
     put:
       parameters:
-        - name: parameter
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int32
+      - name: parameter
+        in: path
+        required: true
+        schema:
+          format: int32
+          type: integer
       requestBody:
         content:
           application/json:
@@ -2425,20 +2499,21 @@ paths:
           description: OK
           content:
             application/json:
-              schema: { }
+              schema: {}
         "400":
           description: Bad Request
       summary: Write Sx 2 Parameter
       tags:
-        - Train Programmer Resource
+      - Train Programmer Resource
+      operationId: apiTrainProgrammerSx2ParameterPut
     get:
       parameters:
-        - name: parameter
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int32
+      - name: parameter
+        in: path
+        required: true
+        schema:
+          format: int32
+          type: integer
       responses:
         "200":
           description: OK
@@ -2449,6 +2524,7 @@ paths:
       summary: Read Sx 2 Parameter
       tags:
       - Train Programmer Resource
+      operationId: apiTrainProgrammerSx2ParameterGet
   /api/train-programmer/{format}:
     put:
       parameters:
@@ -2474,6 +2550,7 @@ paths:
       summary: Update
       tags:
       - Train Programmer Resource
+      operationId: apiTrainProgrammerFormatPut
     get:
       parameters:
       - name: format
@@ -2491,6 +2568,7 @@ paths:
       summary: Get By Id
       tags:
       - Train Programmer Resource
+      operationId: apiTrainProgrammerFormatGet
   /api/trains:
     get:
       responses:
@@ -2505,6 +2583,7 @@ paths:
       summary: List All
       tags:
       - Train Resource
+      operationId: apiTrainsGet
     post:
       requestBody:
         content:
@@ -2524,6 +2603,7 @@ paths:
       summary: Create
       tags:
       - Train Resource
+      operationId: apiTrainsPost
   /api/trains/{id}:
     put:
       parameters:
@@ -2531,8 +2611,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       requestBody:
         content:
           application/json:
@@ -2551,14 +2631,15 @@ paths:
       summary: Update
       tags:
       - Train Resource
+      operationId: apiTrainsIdPut
     get:
       parameters:
       - name: id
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -2569,14 +2650,15 @@ paths:
       summary: Get By Id
       tags:
       - Train Resource
+      operationId: apiTrainsIdGet
     delete:
       parameters:
       - name: id
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       responses:
         "200":
           description: OK
@@ -2586,6 +2668,7 @@ paths:
       summary: Delete
       tags:
       - Train Resource
+      operationId: apiTrainsIdDelete
   /api/trains/{id}/direction:
     post:
       parameters:
@@ -2593,8 +2676,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       requestBody:
         content:
           text/plain:
@@ -2610,6 +2693,7 @@ paths:
       summary: Update Driving Direction
       tags:
       - Train Resource
+      operationId: apiTrainsIdDirectionPost
   /api/trains/{id}/functions/{functionId}:
     post:
       parameters:
@@ -2617,14 +2701,14 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       - name: id
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       requestBody:
         content:
           text/plain:
@@ -2640,6 +2724,7 @@ paths:
       summary: Toggle Function State
       tags:
       - Train Resource
+      operationId: apiTrainsIdFunctionsFunctionIdPost
   /api/trains/{id}/horn:
     post:
       parameters:
@@ -2647,8 +2732,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       requestBody:
         content:
           text/plain:
@@ -2664,6 +2749,7 @@ paths:
       summary: Toggle Horn
       tags:
       - Train Resource
+      operationId: apiTrainsIdHornPost
   /api/trains/{id}/level:
     post:
       parameters:
@@ -2671,14 +2757,14 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       requestBody:
         content:
           text/plain:
             schema:
-              type: integer
               format: int32
+              type: integer
         required: true
       responses:
         "200":
@@ -2689,6 +2775,7 @@ paths:
       summary: Update Driving Direction
       tags:
       - Train Resource
+      operationId: apiTrainsIdLevelPost
   /api/trains/{id}/light:
     post:
       parameters:
@@ -2696,8 +2783,8 @@ paths:
         in: path
         required: true
         schema:
-          type: integer
           format: int64
+          type: integer
       requestBody:
         content:
           text/plain:
@@ -2713,6 +2800,7 @@ paths:
       summary: Toggle Light
       tags:
       - Train Resource
+      operationId: apiTrainsIdLightPost
   /docs:
     get:
       summary: WebSocket DTO example
@@ -2725,6 +2813,12 @@ paths:
           content:
             application/json:
               schema: {}
+      operationId: docsGet
 info:
   title: controlcenter API
   version: 0.3.2-SNAPSHOT
+servers:
+- url: http://localhost:8080
+  description: Auto generated value
+- url: http://0.0.0.0:8080
+  description: Auto generated value

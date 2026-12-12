@@ -47,7 +47,7 @@ jobs:
           cp target/*-runner "release/controlcenter-${{ github.event.release.tag_name }}-linux-x86_64"
 
       - name: Upload release asset
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           files: release/controlcenter-${{ github.event.release.tag_name }}-linux-x86_64
@@ -88,7 +88,7 @@ jobs:
           cp target/*-runner "release/controlcenter-${{ github.event.release.tag_name }}-linux-aarch64"
 
       - name: Upload release asset
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           files: release/controlcenter-${{ github.event.release.tag_name }}-linux-aarch64
@@ -131,7 +131,7 @@ jobs:
           Copy-Item target\*-runner.exe "release\controlcenter-${{ github.event.release.tag_name }}-windows-x86_64.exe"
 
       - name: Upload release asset
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           files: release/controlcenter-${{ github.event.release.tag_name }}-windows-x86_64.exe

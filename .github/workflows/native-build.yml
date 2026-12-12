@@ -54,7 +54,7 @@ jobs:
           cp target/*-runner "release/controlcenter-linux-x86_64"
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: controlcenter-linux-x86_64
           path: release/controlcenter-linux-x86_64
@@ -101,7 +101,7 @@ jobs:
           cp target/*-runner "release/controlcenter-linux-aarch64"
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: controlcenter-linux-aarch64
           path: release/controlcenter-linux-aarch64
@@ -150,7 +150,7 @@ jobs:
           Copy-Item target\*-runner.exe "release\controlcenter-windows-x86_64.exe"
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: controlcenter-windows-x86_64
           path: release/controlcenter-windows-x86_64.exe

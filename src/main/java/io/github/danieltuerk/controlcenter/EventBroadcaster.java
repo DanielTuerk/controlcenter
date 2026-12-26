@@ -1,6 +1,6 @@
 package io.github.danieltuerk.controlcenter;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import io.github.danieltuerk.controlcenter.shared.Event;
 import io.github.danieltuerk.controlcenter.shared.EventCache;
 import io.github.danieltuerk.controlcenter.shared.StateEvent;
@@ -31,12 +31,12 @@ public class EventBroadcaster {
 
     private final EventCache eventCache;
     private final Set<WebSocketConnection> connections = new CopyOnWriteArraySet<>();
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
     private final MeterRegistry meterRegistry;
 
     @Inject
-    public EventBroadcaster(ObjectMapper objectMapper, EventCache eventCache, MeterRegistry meterRegistry) {
-        this.objectMapper = objectMapper;
+    public EventBroadcaster(JsonMapper jsonMapper, EventCache eventCache, MeterRegistry meterRegistry) {
+        this.jsonMapper = jsonMapper;
         this.eventCache = eventCache;
         this.meterRegistry = meterRegistry;
     }
@@ -100,7 +100,7 @@ public class EventBroadcaster {
                 .increment();
         String json;
         try {
-            json = objectMapper.writeValueAsString(event);
+            json = jsonMapper.writeValueAsString(event);
             connections.forEach(connection -> {
                 try {
                     if (event.getClass() != BusDataEvent.class) {

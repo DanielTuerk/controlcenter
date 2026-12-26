@@ -4,10 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 # Project Overview
 
-**ControlCenter** is a model railroad control system for selectrix-based (SX1) layouts. Java (Quarkus 3) backend + Angular 22 frontend. Features: bus monitoring/recording/playback, track editing, train control, scenario/route execution, and station configuration. Hardware access goes through the external `selectrix4java` library (must be installed in the local Maven repo — see README).
+**ControlCenter** is a model railroad control system for selectrix-based (SX1) layouts. Java (Quarkus 4) backend + Angular 22 frontend. Features: bus monitoring/recording/playback, track editing, train control, scenario/route execution, and station configuration. Hardware access goes through the external `selectrix4java` library (must be installed in the local Maven repo — see README).
 
 ## Tech Stack
-- **Backend**: Quarkus 3.36.2, Java 25, Hibernate ORM Panache, RESTEasy (quarkus-rest + Jackson), SmallRye OpenAPI, Quartz scheduler, WebSockets-Next, H2 (file-based) + Flyway, MapStruct + Lombok (annotation processors)
+- **Backend**: Quarkus 4.0.2.1 (Jackson 3, `tools.jackson.*`), Java 25, Hibernate ORM Panache, RESTEasy (quarkus-rest + Jackson), SmallRye OpenAPI, Quartz scheduler, WebSockets-Next, H2 (file-based) + Flyway, MapStruct + Lombok (annotation processors)
 - **Frontend**: Angular 22.0.2, Angular Material 22, RxJS; tests via Vitest (`@angular/build:unit-test`)
 - **Integration**: OpenAPI — backend exposes spec at `/q/openapi`; frontend generates a typed Angular client from it
 

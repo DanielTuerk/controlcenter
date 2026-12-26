@@ -1,8 +1,8 @@
 package io.github.danieltuerk.controlcenter.api;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 import io.github.danieltuerk.controlcenter.shared.Event;
 import lombok.extern.slf4j.Slf4j;
 import org.awaitility.core.ConditionTimeoutException;
@@ -31,7 +31,10 @@ public class WebSocketEventReceiver {
 
     private final List<String> receivedMessages = new CopyOnWriteArrayList<>();
     private volatile String clientId;
-    private final ObjectMapper objectMapper = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    // events are only sent to the client, some lack creator properties (e.g. ScenarioStateEvent#scenarioId)
+    private final JsonMapper jsonMapper = JsonMapper.builder()
+        .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+        .build();
 
     public WebSocketEventReceiver() {
         ensureWebSocketConnected();
@@ -61,11 +64,11 @@ public class WebSocketEventReceiver {
             // map to object and remove from list to avoid multiple catches of the same event
             .map(x -> {
                 try {
-                    eventReference.set(objectMapper.readValue(x.substring(
+                    eventReference.set(jsonMapper.readValue(x.substring(
                         eventClazz.getSimpleName().length() + 2), eventClazz));
                     receivedMessages.remove(x);
                     return true;
-                } catch (JsonProcessingException e) {
+                } catch (JacksonException e) {
                     throw new RuntimeException(e);
                 }
             })

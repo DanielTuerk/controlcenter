@@ -28,7 +28,7 @@ public class ScenarioHistoryRepository implements PanacheRepository<ScenarioHist
      */
     public long deleteOldestExceedingPerScenario(int maxEntries) {
         return getEntityManager()
-            .createNativeQuery("""
+            .createNativeStatement("""
                 delete from SCENARIO_HISTORY
                 where id in (
                     select id from (
@@ -39,7 +39,7 @@ public class ScenarioHistoryRepository implements PanacheRepository<ScenarioHist
                 )
                 """)
             .setParameter(1, maxEntries)
-            .executeUpdate();
+            .execute();
     }
 
 }

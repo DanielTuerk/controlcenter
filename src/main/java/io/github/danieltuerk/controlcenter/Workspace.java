@@ -1,6 +1,7 @@
 package io.github.danieltuerk.controlcenter;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import io.github.danieltuerk.controlcenter.shared.StateEvent;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -44,12 +45,12 @@ public class Workspace {
     @Getter
     private final Path recordFolder;
 
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
-    public Workspace(@ConfigProperty(name = "home.dir") Path homeDir, ObjectMapper objectMapper) {
+    public Workspace(@ConfigProperty(name = "home.dir") Path homeDir, JsonMapper jsonMapper) {
         dumpFolder = Path.of(homeDir + "/dump");
         recordFolder = Path.of(homeDir + "/record");
-        this.objectMapper = objectMapper;
+        this.jsonMapper = jsonMapper;
     }
 
     void onStart(@Observes StartupEvent event) {
@@ -70,9 +71,9 @@ public class Workspace {
                 createFileName(prefix));
 
         try {
-            objectMapper.writeValue(jsonFile.toFile(), dump);
+            jsonMapper.writeValue(jsonFile, dump);
             return jsonFile.getFileName().toString();
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error("Could not write dump file: {}", jsonFile, e);
             throw new RuntimeException(e);
         }
@@ -108,8 +109,8 @@ public class Workspace {
 
         Path jsonFile = dumpFolder.resolve(busDumpFile);
         try {
-            return objectMapper.readValue(jsonFile.toFile(), BusDump.class);
-        } catch (IOException e) {
+            return jsonMapper.readValue(jsonFile, BusDump.class);
+        } catch (JacksonException e) {
             log.error("Could not read bus dump file: {}", jsonFile, e);
             throw new RuntimeException(e);
         }
@@ -128,19 +129,19 @@ public class Workspace {
         checkFileName(eventDumpFile);
         Path jsonFile = dumpFolder.resolve(eventDumpFile);
         try {
-            RawEventDump rawEventDump = objectMapper.readValue(jsonFile.toFile(), RawEventDump.class);
+            RawEventDump rawEventDump = jsonMapper.readValue(jsonFile, RawEventDump.class);
 
             List<EventDump.DumpEntry> entries = new ArrayList<>();
             for (RawDumpEntry rawEntry : rawEventDump.entries()) {
                 Class<?> eventClass = Class.forName(rawEntry.clazzName());
                 Map<String, StateEvent> events = new LinkedHashMap<>();
                 for (Map.Entry<String, Object> rawEvent : rawEntry.events().entrySet()) {
-                    events.put(rawEvent.getKey(), (StateEvent) objectMapper.convertValue(rawEvent.getValue(), eventClass));
+                    events.put(rawEvent.getKey(), (StateEvent) jsonMapper.convertValue(rawEvent.getValue(), eventClass));
                 }
                 entries.add(new EventDump.DumpEntry(rawEntry.clazzName(), events));
             }
             return new EventDump(entries);
-        } catch (IOException | ClassNotFoundException e) {
+        } catch (JacksonException | ClassNotFoundException e) {
             log.error("Could not read event dump file: {}", jsonFile, e);
             throw new RuntimeException(e);
         }

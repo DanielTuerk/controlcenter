@@ -14,8 +14,8 @@ import org.hibernate.annotations.OnDeleteAction;
  * @author Daniel Tuerk
  */
 @Entity
-@Table(name = "TRACK_PART")
 @Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)
+@SequenceGenerator(sequenceName = "TRACK_PART_SEQ")
 public abstract class AbstractTrackPartEntity extends AbstractEntity {
 
     /**

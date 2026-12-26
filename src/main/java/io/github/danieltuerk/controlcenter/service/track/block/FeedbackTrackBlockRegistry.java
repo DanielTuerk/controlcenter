@@ -21,7 +21,6 @@ import io.github.danieltuerk.selectrix4java.block.FeedbackBlockListener;
 import io.github.danieltuerk.selectrix4java.block.FeedbackBlockModule;
 import io.github.danieltuerk.selectrix4java.device.Device;
 import io.github.danieltuerk.selectrix4java.device.DeviceAccessException;
-import io.vertx.core.impl.ConcurrentHashSet;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
@@ -318,7 +317,7 @@ public class FeedbackTrackBlockRegistry {
             log.warn("no train with address '{}' found for block number: {} ({})",
                 trainAddress, blockNumber, trackBlock);
         } else {
-            var trainsOnThisBlock = trainsOnBlocks.computeIfAbsent(trackBlock, _ -> new ConcurrentHashSet<>());
+            var trainsOnThisBlock = trainsOnBlocks.computeIfAbsent(trackBlock, _ -> ConcurrentHashMap.newKeySet());
             if (enterBlock) {
                 trainsOnThisBlock.add(train$.get().getId());
             } else {

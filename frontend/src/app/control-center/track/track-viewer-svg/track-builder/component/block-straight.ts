@@ -12,7 +12,8 @@ import {TrainService} from "../../../../../shared/train.service";
 export class BlockStraightBuilder extends AbstractTrackComponentBuilder<BlockStraight, TrackPartStateEvent, TrainInBlockEvent> {
   private trainService: TrainService;
 
-  private trainOnBlocks: string[] = [];
+  /** Displayed text of each train (by address) on a block straight (by id), the last one is shown. */
+  private trainOnBlocks = new Map<number, Map<number, string>>();
 
   constructor(trainService: TrainService) {
     super();
@@ -22,15 +23,19 @@ export class BlockStraightBuilder extends AbstractTrackComponentBuilder<BlockStr
   update(trackPart: BlockStraight, event: TrainInBlockEvent) {
     let train = this.trainService.cachedTrainByAddress(event.trainAddress!);
     let text = document.getElementById(`track-part-${trackPart.id}-feedback-text`) as SVGTextElement | null;
+    const trains = this.trainOnBlocks.get(trackPart.id!) ?? new Map<number, string>();
+    this.trainOnBlocks.set(trackPart.id!, trains);
+    trains.delete(event.trainAddress!);
+    if (event.enter) {
+      const arrow = event.trainDirection === DRIVINGDIRECTION1.Backward ? '<- ' : '-> ';
+      trains.set(event.trainAddress!, `${arrow} ` + (train ? train.name ?? `(${train.address})` : 'n.A.'));
+    }
     if (text) {
-      let content = event.enter ? `${event.trainDirection === DRIVINGDIRECTION1.Backward ? '<- ' : '-> '} ` + (train ? train.name ?? `(${train.address})` : 'n.A.') : '';
-      text.textContent = content;
+      text.textContent = this.displayValue(trackPart.id!);
       requestAnimationFrame(() => {
         // do it after rendering to receive the calculated text length
         this.truncateSvgText(text as SVGTextElement, this.calcBlockSize(trackPart));
       });
-
-      this.trainOnBlocks[trackPart!.id!] = content;
     }
   }
 
@@ -40,11 +45,11 @@ export class BlockStraightBuilder extends AbstractTrackComponentBuilder<BlockStr
 
     const group = this.createElement('g');
 
-    if (!event || !event.occupied) {
-      this.trainOnBlocks[trackPart!.id!] = '';
+    if (!event?.occupied) {
+      this.trainOnBlocks.delete(trackPart.id!);
     }
 
-    let trainDisplayValue = this.trainOnBlocks[trackPart!.id!];
+    let trainDisplayValue = this.displayValue(trackPart.id!);
 
     let blockColor = event && event.occupied ? BLOCK_COLOR_OCCUPIED : BLOCK_COLOR_FREE;
     let rect, text;
@@ -66,6 +71,10 @@ export class BlockStraightBuilder extends AbstractTrackComponentBuilder<BlockStr
     });
 
     return group;
+  }
+
+  private displayValue(trackPartId: number): string {
+    return [...this.trainOnBlocks.get(trackPartId)?.values() ?? []].pop() ?? '';
   }
 
   private calcBlockSize(trackPart: BlockStraight) {

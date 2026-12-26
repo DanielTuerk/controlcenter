@@ -16,7 +16,8 @@ public record TrackPartStateEvent(long trackPartId,
 
     @Override
     public String getCacheKey() {
-        return getClass().getName() + ":" + configuration.getIdentifierKey();
+        // track parts can share the same address and bit
+        return getClass().getName() + ":" + trackPartId + ":" + configuration.getIdentifierKey();
     }
 
 }

@@ -9,10 +9,13 @@ import {
   output,
   ViewChild
 } from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {EMPTY, merge, Subject} from 'rxjs';
+import {startWith, switchMap, tap} from 'rxjs/operators';
 import {TrackComponentBuilder} from "./track-builder/track-component-builder";
 import {AbstractTrackComponentBuilder} from "./track-builder/abstract-track-component-builder";
 import {TrackSubscription} from "../../../shared/websocket/track.subscription";
-import {AbstractTrackPart, TrackPartStateEvent} from "../../../../shared/openapi-gen";
+import {AbstractTrackPart, TrackPartStateEvent, TrainInBlockEvent} from "../../../../shared/openapi-gen";
 import {TrackElement} from "./track-element";
 import {TrackService} from "../../../shared/track.service";
 import {DeviceService} from "../../../shared/device.service";
@@ -46,6 +49,7 @@ export class TrackViewerSvgComponent {
   private deviceService = inject(DeviceService);
 
   private loadedTrackParts: TrackElement<TrackPartStateEvent>[] = [];
+  private reload$ = new Subject<void>();
 
   svgWidth = 0;
   svgHeight = 0;
@@ -55,34 +59,23 @@ export class TrackViewerSvgComponent {
     this.overrideIsConnected() ? true : this.deviceService.isConnected());
 
   constructor() {
-    this.trackService.fetchTrackParts().subscribe(elements => {
-      this.loadTrack(elements);
-
-      this.trackSubscription.trackChanged().subscribe(() => {
-        console.log("trackChanged");
-        this.reloadTrack();
-      });
-
-      this.trackSubscription.trackPartDataChangedEvent().subscribe(() => {
-        console.log("trackPartDataChangedEvent");
-        this.reloadTrack();
-      });
-    });
+    merge(this.reload$, this.trackSubscription.trackChanged(), this.trackSubscription.trackPartDataChangedEvent()).pipe(
+      startWith(null),
+      switchMap(() => this.trackService.fetchTrackParts()),
+      this.applySafely(elements => this.loadTrack(elements)),
+      // subscribe again after each load to get the current states replayed for the new elements
+      switchMap(() => this.overrideUseEvents() ? this.applyStateEvents() : EMPTY),
+      takeUntilDestroyed()
+    ).subscribe();
   }
 
   public reloadTrack() {
-    console.log("reload track");
-    this.trackService.fetchTrackParts().subscribe(elements => {
-      const container = this._svgContentContainer.nativeElement;
-      while (container.firstChild) {
-        container.removeChild(container.firstChild);
-      }
-      this.loadTrack(elements);
-    });
+    this.reload$.next();
   }
 
   private loadTrack(elements: AbstractTrackPart[]) {
     console.log("load track");
+    this._svgContentContainer.nativeElement.replaceChildren();
     this.loadedTrackParts = [];
 
     elements
@@ -92,26 +85,39 @@ export class TrackViewerSvgComponent {
     this.updateTrackDimension(elements);
     this.cdr.markForCheck();
     this.trackPartsReady.emit(this.loadedTrackParts);
-
-    if(this.overrideUseEvents()) {
-      this.trackSubscription.trackPartState().subscribe(event => {
-        this.consumeTrackEvent(event, event.trackPartId!);
-      });
-      this.trackSubscription.signalFunctionState().subscribe(event => {
-        this.consumeTrackEvent(event, event.signalId!);
-      });
-      this.trackSubscription.trackPartBlock().subscribe(event => {
-        this.consumeTrackEvent(event, event.trackPartId!);
-      });
-      this.trackSubscription.trainInBlockEvent().subscribe(event => {
-        let trackElement = this.loadedTrackParts.find(
-          trackElement => trackElement.trackPart.id === event.trackPartId);
-        if (!trackElement) return;
-
-        this.trackComponentBuilder.update(trackElement.trackPart, event);
-      });
-    }
     console.log("load finished");
+  }
+
+  private applyStateEvents() {
+    return merge(
+      this.trackSubscription.trackPartState().pipe(
+        this.applySafely(event => this.consumeTrackEvent(event, event.trackPartId!))),
+      this.trackSubscription.signalFunctionState().pipe(
+        this.applySafely(event => this.consumeTrackEvent(event, event.signalId!))),
+      this.trackSubscription.trackPartBlock().pipe(
+        this.applySafely(event => this.consumeTrackEvent(event, event.trackPartId!))),
+      this.trackSubscription.trainInBlockEvent().pipe(
+        this.applySafely(event => this.updateTrainInBlock(event)))
+    );
+  }
+
+  /** An error in the stream would end all subscriptions, so a failed update must only affect its own value. */
+  private applySafely<T>(apply: (value: T) => void) {
+    return tap<T>(value => {
+      try {
+        apply(value);
+      } catch (error) {
+        console.error('failed to update track', value, error);
+      }
+    });
+  }
+
+  private updateTrainInBlock(event: TrainInBlockEvent) {
+    const trackElement = this.loadedTrackParts.find(
+      trackElement => trackElement.trackPart.id === event.trackPartId);
+    if (!trackElement) return;
+
+    this.trackComponentBuilder.update(trackElement.trackPart, event);
   }
 
   private buildTrackPartElement<E extends TrackPartStateEvent>(trackPart: AbstractTrackPart, event: E | null = null) {

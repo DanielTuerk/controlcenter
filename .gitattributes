@@ -1,0 +1,2 @@
+# run on the Raspberry Pi, CRLF line endings would break them
+sys/* text eol=lf

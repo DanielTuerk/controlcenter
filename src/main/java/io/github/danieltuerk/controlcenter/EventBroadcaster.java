@@ -41,15 +41,18 @@ public class EventBroadcaster {
         this.meterRegistry = meterRegistry;
     }
 
+    /**
+     * Synchronized with {@link #fireEvent(Event)}, otherwise a cached event could be sent after a newer one.
+     */
     @OnOpen
-    public void onOpen(WebSocketConnection connection) {
+    public synchronized void onOpen(WebSocketConnection connection) {
         connections.add(connection);
         log.debug("Client connected: {}", connection.id());
         meterRegistry.counter(MetricConstants.WEBSOCKET_CONNECTIONS_OPENED_TOTAL).increment();
 
         connection.sendText("clientId: %s".formatted(connection.id()))
             .subscribe().with(
-                unused -> {
+                ignored -> {
                 },
                 failure -> log.error("failed to sent clientId to {}", connection.id(), failure)
             );
@@ -107,7 +110,7 @@ public class EventBroadcaster {
                     connection.sendText(
                             "%s: %s".formatted(event.getClass().getSimpleName(), json))
                         .subscribe().with(
-                            unused -> {
+                            ignored -> {
                             },
                             failure -> log.error("failed to sent event to {}", connection.id(), failure)
                         );

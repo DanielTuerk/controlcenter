@@ -14,7 +14,7 @@ public record TrainInBlockEvent(long trackPartId,
 
     @Override
     public String getCacheKey() {
-        return "%s:%d:%b".formatted(getClass().getName(), trackPartId, enter);
+        return "%s:%d:%d".formatted(getClass().getName(), trackPartId, trainAddress);
     }
 
 }

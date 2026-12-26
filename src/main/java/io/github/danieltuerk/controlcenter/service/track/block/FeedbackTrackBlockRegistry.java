@@ -26,7 +26,15 @@ import jakarta.enterprise.event.Observes;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -49,6 +57,10 @@ public class FeedbackTrackBlockRegistry {
     private final Map<TrackBlock, List<BlockListener>> feedbackBlockListeners = new ConcurrentHashMap<>();
     private final Map<TrackBlock, Set<Long>> trainsOnBlocks = new ConcurrentHashMap<>();
     private final Map<Long, Set<BusDataConfiguration>> blockStraightOccupations = new ConcurrentHashMap<>();
+    /**
+     * Track blocks of a block straight (by id) on which a train (by address) is located.
+     */
+    private final Map<Long, Map<Integer, Set<BusDataConfiguration>>> trainsOnBlockStraights = new ConcurrentHashMap<>();
 
     public FeedbackTrackBlockRegistry(EventBroadcaster eventBroadcaster, TrainService trainService,
                                       TrainManager trainManager, TrackBlockManager trackBlockManager, TrackProvider trackProvider) {
@@ -68,10 +80,24 @@ public class FeedbackTrackBlockRegistry {
                 .collect(Collectors.toSet()));
     }
 
-    public void onDeviceConnectionEvent(@Observes DeviceConnectionEvent event) {
-        log.info("device connection changed for device ID: {}", event.deviceInfo().getId());
+    /**
+     * Free all blocks of a disconnected device. The current states are received again after the next connect.
+     */
+    public synchronized void onDeviceConnectionEvent(@Observes DeviceConnectionEvent event) {
+        if (event.connected()) {
+            return;
+        }
+        log.info("device disconnected, free all blocks (ID: {})", event.deviceInfo().getId());
         trainsOnBlocks.clear();
-        blockStraightOccupations.clear();
+        trainsOnBlockStraights.forEach((blockStraightId, trains) -> trains.keySet()
+                .forEach(trainAddress -> sendTrainOnBlockEvent(false, trainAddress, true, blockStraightId)));
+        trainsOnBlockStraights.clear();
+        blockStraightOccupations.forEach((blockStraightId, occupations) -> {
+            if (!occupations.isEmpty()) {
+                occupations.clear();
+                fireBlockEvent(blockStraightId, false);
+            }
+        });
     }
 
     private synchronized void initBlockStraights(Collection<BlockStraight> blockStraights) {
@@ -135,14 +161,14 @@ public class FeedbackTrackBlockRegistry {
             @Override
             public void trainEnterBlock(int blockNumber, int trainAddress, boolean forward) {
                 if (blockNumber == blockFunction.getBit()) {
-                    sendTrainOnBlockEvent(true, trainAddress, forward, blockStraightId);
+                    trainEnterBlockStraight(blockStraightId, blockFunction, trainAddress, forward);
                 }
             }
 
             @Override
             public void trainLeaveBlock(int blockNumber, int trainAddress, boolean forward) {
                 if (blockNumber == blockFunction.getBit()) {
-                    sendTrainOnBlockEvent(false, trainAddress, forward, blockStraightId);
+                    trainLeaveBlockStraight(blockStraightId, blockFunction, trainAddress, forward);
                 }
             }
 
@@ -162,16 +188,49 @@ public class FeedbackTrackBlockRegistry {
         };
     }
 
-    private void removeForBlockStraight(Long blockStraightId, TrackBlock trackBlock) {
-        final var entries = blockStraightOccupations.get(blockStraightId);
+    private synchronized void trainEnterBlockStraight(long blockStraightId, BusDataConfiguration blockFunction,
+                                                      int trainAddress, boolean forward) {
+        trainsOnBlockStraights.computeIfAbsent(blockStraightId, _ -> new HashMap<>())
+                .computeIfAbsent(trainAddress, _ -> new HashSet<>())
+                .add(blockFunction);
+        sendTrainOnBlockEvent(true, trainAddress, forward, blockStraightId);
+    }
+
+    /**
+     * A block straight can have multiple track blocks, so the train only left it after leaving all of them.
+     */
+    private synchronized void trainLeaveBlockStraight(long blockStraightId, BusDataConfiguration blockFunction,
+                                                      int trainAddress, boolean forward) {
+        final var trains = trainsOnBlockStraights.getOrDefault(blockStraightId, Map.of());
+        final var blocks = trains.get(trainAddress);
+        if (blocks == null) {
+            // already left, because the block was freed before
+            return;
+        }
+        blocks.remove(blockFunction);
+        if (!blocks.isEmpty()) {
+            return;
+        }
+        trains.remove(trainAddress);
+        sendTrainOnBlockEvent(false, trainAddress, forward, blockStraightId);
+    }
+
+    private synchronized void removeForBlockStraight(long blockStraightId, TrackBlock trackBlock) {
+        final var entries = blockStraightOccupations.computeIfAbsent(blockStraightId, _ -> ConcurrentHashMap.newKeySet());
         entries.remove(trackBlock.getBlockFunction());
+        // no train can be on a free block, also if its leaving wasn't received: better no train than a wrong one
+        List.copyOf(trainsOnBlockStraights.getOrDefault(blockStraightId, Map.of()).entrySet()).stream()
+                .filter(train -> train.getValue().contains(trackBlock.getBlockFunction()))
+                .map(Map.Entry::getKey)
+                .forEach(trainAddress ->
+                        trainLeaveBlockStraight(blockStraightId, trackBlock.getBlockFunction(), trainAddress, true));
         if (entries.isEmpty()) {
             fireBlockEvent(blockStraightId, false);
         }
     }
 
     private synchronized void addForBlockStraight(long blockStraightId, BusDataConfiguration blockFunction) {
-        final var entries = blockStraightOccupations.get(blockStraightId);
+        final var entries = blockStraightOccupations.computeIfAbsent(blockStraightId, _ -> ConcurrentHashMap.newKeySet());
         if (entries.isEmpty()) {
             fireBlockEvent(blockStraightId, true);
         }
@@ -259,7 +318,7 @@ public class FeedbackTrackBlockRegistry {
             log.warn("no train with address '{}' found for block number: {} ({})",
                 trainAddress, blockNumber, trackBlock);
         } else {
-            var trainsOnThisBlock = trainsOnBlocks.computeIfAbsent(trackBlock, k -> new ConcurrentHashSet<>());
+            var trainsOnThisBlock = trainsOnBlocks.computeIfAbsent(trackBlock, _ -> new ConcurrentHashSet<>());
             if (enterBlock) {
                 trainsOnThisBlock.add(train$.get().getId());
             } else {

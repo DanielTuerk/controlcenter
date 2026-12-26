@@ -2,9 +2,7 @@ package io.github.danieltuerk.controlcenter.shared;
 
 import io.github.danieltuerk.controlcenter.shared.device.DeviceConnectionEvent;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.event.Observes;
 import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -17,7 +15,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * @author Daniel Tuerk
  */
 @Getter
-@Slf4j
 @ApplicationScoped
 public class EventCache {
 
@@ -25,14 +22,6 @@ public class EventCache {
      * Cached events by event class name. Entries contains the events by the cache key.
      */
     private final Map<String, Map<String, StateEvent>> cachedEvents = new ConcurrentHashMap<>();
-
-    public void onDeviceConnectionEvent(@Observes DeviceConnectionEvent event) {
-        log.info("device connection changed for device ID: {}", event.deviceInfo().getId());
-        if (!event.connected()) {
-            log.info("clear event cache for disconnected device (ID: {})", event.deviceInfo().getId());
-            cachedEvents.clear();
-        }
-    }
 
     /**
      * Add the given event to the cache. Already existing event will be overridden.
@@ -48,11 +37,18 @@ public class EventCache {
             cachedEvents.put(key, new LinkedHashMap<>());
         }
         String cacheKey = event.getCacheKey();
+        // remove first to move an updated event to the end, the playback has to be in the order of the last changes
+        cachedEvents.get(key).remove(cacheKey);
         cachedEvents.get(key).put(cacheKey, event);
     }
 
-    public Collection<Map<String, StateEvent>> getEvents() {
-        return cachedEvents.values();
+    /**
+     * @return snapshot of the cached events, safe to iterate while new events are added
+     */
+    public synchronized Collection<Map<String, StateEvent>> getEvents() {
+        return cachedEvents.values().stream()
+                .<Map<String, StateEvent>>map(LinkedHashMap::new)
+                .toList();
     }
 
     /**

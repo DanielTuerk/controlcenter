@@ -1,5 +1,6 @@
 import {Injectable, NgZone} from '@angular/core';
-import {delay, Observable, of, ReplaySubject} from 'rxjs';
+import {delay, Observable, of} from 'rxjs';
+import {EventStream} from './event-stream';
 
 @Injectable({providedIn: 'root'})
 export class WebSocketService {
@@ -8,7 +9,7 @@ export class WebSocketService {
   // /websocket to the backend (see proxyconfig.json)
   private URL = `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/websocket`;
   private socket!: WebSocket;
-  private subscriptions = new Map<string, ReplaySubject<any>>();
+  private subscriptions = new Map<string, EventStream>();
   private clientId?: string;
 
   constructor(private ngZone: NgZone) {
@@ -16,21 +17,16 @@ export class WebSocketService {
 
   registerEventAndConsume<T>(eventKey: string, replay: boolean): Observable<T> {
     if (!this.subscriptions.has(eventKey)) {
-      this.subscriptions.set(eventKey, this.createSubject(replay));
+      this.subscriptions.set(eventKey, new EventStream(replay));
     }
     return this.consumeEvent<T>(eventKey);
-  }
-
-  private createSubject(replay: boolean) {
-    // TODO buffer need to be defined
-    return new ReplaySubject<any>(replay ? 1000 : 1);
   }
 
   private consumeEvent<T>(eventKey: string): Observable<T> {
     if (!this.subscriptions.has(eventKey)) {
       throw new Error(`no event registered for: ${eventKey}`)
     }
-    return this.subscriptions.get(eventKey)!.asObservable() as Observable<T>;
+    return this.subscriptions.get(eventKey)!.asObservable<T>();
   }
 
   connect(): void {
@@ -52,6 +48,8 @@ export class WebSocketService {
       const [eventName, jsonString] = event.data.split(/:(.+)/);
       if (eventName === 'clientId') {
         this.clientId = jsonString.trim();
+        // first message of a connection, the server sends all current states afterwards
+        this.subscriptions.forEach(stream => stream.clearReplay());
         return;
       }
 
@@ -60,7 +58,7 @@ export class WebSocketService {
       // ensure we run inside Angular zone if UI updates depend on this
       this.ngZone.run(() => {
         if (!this.subscriptions.has(eventName)) {
-          this.subscriptions.set(eventName, this.createSubject('cacheKey' in payload));
+          this.subscriptions.set(eventName, new EventStream('cacheKey' in payload));
         }
         this.subscriptions.get(eventName)!.next(payload);
       });

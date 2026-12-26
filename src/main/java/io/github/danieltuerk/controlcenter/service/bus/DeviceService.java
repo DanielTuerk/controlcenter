@@ -20,6 +20,7 @@ import io.github.danieltuerk.selectrix4java.device.serial.SerialDevice;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkus.runtime.Startup;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +38,7 @@ public class DeviceService {
     private final DeviceManager selectrixDeviceManager;
     private final io.github.danieltuerk.controlcenter.service.bus.DeviceManager deviceManager;
     private final EventBroadcaster eventBroadcaster;
+    private final Event<DeviceConnectionEvent> deviceConnectionEvent;
     private final RailVoltageListener railVoltageListener;
     private final SystemFormatListener systemFormatListener;
     private final Programmer.ModeListener programmerModeListener;
@@ -49,7 +51,8 @@ public class DeviceService {
     public DeviceService(DeviceManager selectrixDeviceManager,
                          final EventBroadcaster eventBroadcaster,
                          io.github.danieltuerk.controlcenter.service.bus.DeviceManager deviceManager, BusService busService,
-                         MeterRegistry meterRegistry) {
+                         MeterRegistry meterRegistry, Event<DeviceConnectionEvent> deviceConnectionEvent) {
+        this.deviceConnectionEvent = deviceConnectionEvent;
         this.deviceManager = deviceManager;
         this.selectrixDeviceManager = selectrixDeviceManager;
         this.eventBroadcaster = eventBroadcaster;
@@ -121,7 +124,7 @@ public class DeviceService {
             public void connected(Device device) {
                 if (device.equals(activeDevice)) {
                     // fire initial rail voltage state
-                    eventBroadcaster.fireEvent(new DeviceConnectionEvent(activeDeviceInfo, true));
+                    fireConnectionEvent(true);
                     // add listener to receive state change
                     device.addRailVoltageListener(railVoltageListener);
                     device.addSystemFormatListener(systemFormatListener);
@@ -134,7 +137,7 @@ public class DeviceService {
             @Override
             public void disconnected(Device device) {
                 if (device.equals(activeDevice)) {
-                    eventBroadcaster.fireEvent(new DeviceConnectionEvent(activeDeviceInfo, false));
+                    fireConnectionEvent(false);
                     device.programmer().removeModeListener(programmerModeListener);
                     // a lost connection doesn't report the end of the programmer mode
                     eventBroadcaster.fireEvent(new ProgrammerModeEvent(false));
@@ -143,6 +146,12 @@ public class DeviceService {
                 }
             }
         });
+    }
+
+    private void fireConnectionEvent(boolean connected) {
+        final var event = new DeviceConnectionEvent(activeDeviceInfo, connected);
+        deviceConnectionEvent.fire(event);
+        eventBroadcaster.fireEvent(event);
     }
 
     private void reregisterDevices() {

@@ -34,13 +34,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
 @Slf4j
 @ApplicationScoped
 public class StationBoardService {
 
-    private static final String INFO_TEXT_TRAIN_CANCELLED = "Train cancelled";
     private final Map<Long, LocalTime> scenarioStartTimes = new ConcurrentHashMap<>();
     private final Map<Long, ScenarioPlatform> scenarioIdToPlatform = new ConcurrentHashMap<>();
 
@@ -140,11 +140,7 @@ public class StationBoardService {
                 final var train = scenarioById.getTrain().getName();
                 final var scheduledStartTime = timeFromCron(scenarioById.getCron());
 
-                fireStationBoardEvents(scenarioById, scenarioIdToPlatform.get(scenarioId).departurePlatforms(),
-                        train, scheduledStartTime, arrivalStationsOfScenario(scenarioById), departureEventFactory, INFO_TEXT_TRAIN_CANCELLED);
-
-                fireStationBoardEvents(scenarioById, scenarioIdToPlatform.get(scenarioId).arrivalPlatforms(),
-                        train, scheduledStartTime, departureStationsOfScenario(scenarioById), arrivalEventFactory, INFO_TEXT_TRAIN_CANCELLED);
+                fireCancelledEvents(scenarioById, train, scheduledStartTime);
             });
         }
     }
@@ -211,10 +207,7 @@ public class StationBoardService {
             }
             case STOPPED, FAILED -> {
                 var startTime = scenarioStartTimes.get(scenarioById.getId());
-                fireStationBoardEvents(scenarioById, scenarioIdToPlatform.get(event.itemId).departurePlatforms(),
-                        train, startTime, arrivalStationsOfScenario(scenarioById), departureEventFactory, INFO_TEXT_TRAIN_CANCELLED);
-                fireStationBoardEvents(scenarioById, scenarioIdToPlatform.get(event.itemId).arrivalPlatforms(),
-                        train, startTime, departureStationsOfScenario(scenarioById), arrivalEventFactory, INFO_TEXT_TRAIN_CANCELLED);
+                fireCancelledEvents(scenarioById, train, startTime);
 
                 scenarioStartTimes.remove(scenarioById.getId());
             }
@@ -223,9 +216,13 @@ public class StationBoardService {
     }
 
     private String informationByStart(LocalTime startTime) {
-        final var seconds = Duration.between(startTime, LocalTime.now()).getSeconds();
+        return delayText(Duration.between(startTime, LocalTime.now()));
+    }
+
+    static String delayText(Duration delay) {
+        final var seconds = delay.getSeconds();
         if (seconds >= 60) {
-            return "Delayed by " + (seconds % 60) + " min";
+            return "Delayed by " + delay.toMinutes() + " min";
         }
         if (seconds > 30) {
             return "Delayed";
@@ -249,19 +246,31 @@ public class StationBoardService {
         }
     }
 
+    private void fireCancelledEvents(Scenario scenario, String train, LocalTime startTime) {
+        final var platforms = scenarioIdToPlatform.get(scenario.getId());
+        final var targets = arrivalStationsOfScenario(scenario);
+        final var sources = departureStationsOfScenario(scenario);
+
+        forEachStation(platforms.departurePlatforms(), (stationId, platformName) -> eventBroadcaster.fireEvent(
+                departureEventFactory.createCancelled(scenario, stationId, platformName, train, startTime, targets)));
+        forEachStation(platforms.arrivalPlatforms(), (stationId, platformName) -> eventBroadcaster.fireEvent(
+                arrivalEventFactory.createCancelled(scenario, stationId, platformName, train, startTime, sources)));
+    }
+
     private void fireStationBoardEvents(Scenario scenario, Set<StationPlatform> platforms, String train,
                                         LocalTime time, String targetStation,
                                         StationBoardEventFactory<? extends StationBoardEvent> eventFactory, String information) {
+        forEachStation(platforms, (stationId, platformName) -> eventBroadcaster.fireEvent(
+                eventFactory.create(scenario, stationId, platformName, train, time, targetStation, information)));
+    }
+
+    private void forEachStation(Set<StationPlatform> platforms, BiConsumer<Long, String> action) {
         platforms.forEach(platform ->
                 stationManager.load().stream()
                         .filter(station -> station.getPlatforms().stream()
                                 .anyMatch(p -> Objects.equals(p.getId(), platform.getId())))
                         .findFirst()
-                        .ifPresent(station -> {
-                            var event = eventFactory.create(scenario, station.getId(),
-                                    platform.getName(), train, time, targetStation, information);
-                            eventBroadcaster.fireEvent(event);
-                        })
+                        .ifPresent(station -> action.accept(station.getId(), platform.getName()))
         );
     }
 

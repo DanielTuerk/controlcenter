@@ -36,6 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -95,8 +96,8 @@ class WorkspaceEventDumpTest {
                 new DeviceConnectionEvent(deviceInfo, true),
                 new RouteStateEvent(1L, 2L, null),
                 new ScenarioStateEvent(42, Scenario.RUN_STATE.RUNNING),
-                new StationBoardArrivalEvent(stationInfo, "source", 5),
-                new StationBoardDepartureEvent(stationInfo, "target", 5),
+                new StationBoardArrivalEvent(stationInfo, "source", Instant.EPOCH),
+                new StationBoardDepartureEvent(stationInfo, "target", Instant.EPOCH),
                 new TrainDrivingDirectionEvent(1, TrainDrivingDirectionEvent.DRIVING_DIRECTION.FORWARD),
                 new TrainDrivingLevelEvent(1, 2),
                 new TrainFunctionStateEvent(1, function, true),

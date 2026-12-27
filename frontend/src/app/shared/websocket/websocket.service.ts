@@ -55,6 +55,10 @@ export class WebSocketService {
 
       const payload = JSON.parse(jsonString.trim());
       console.log('Event:', eventName, 'Payload:', payload);
+      // fix the point in time on reception, a replayed event must not start its time to live again
+      if ('ttlInMs' in payload) {
+        payload.localExpiresAt = Date.now() + payload.ttlInMs;
+      }
       // ensure we run inside Angular zone if UI updates depend on this
       this.ngZone.run(() => {
         if (!this.subscriptions.has(eventName)) {

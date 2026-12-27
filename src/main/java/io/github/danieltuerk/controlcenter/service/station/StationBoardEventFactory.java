@@ -10,6 +10,7 @@ import org.quartz.CronExpression;
 
 import java.text.ParseException;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -19,11 +20,28 @@ import java.util.Date;
 @Slf4j
 abstract class StationBoardEventFactory<T extends StationBoardEvent> {
 
+    static final String INFO_TEXT_TRAIN_CANCELLED = "Train cancelled";
+    static final Duration CANCELLED_TTL = Duration.ofMinutes(2);
+
     abstract T create(Scenario scenario, long stationId, String platformName, String train, LocalTime startTime,
                       String targetStation, String information);
 
-    protected static long createTtlFromStartTime(LocalTime startTime) {
-        return Duration.between(LocalTime.now(), startTime).plusMinutes(1).toMillis();
+    /**
+     * Create the event for a train which is cancelled. It stays on the board for {@link #CANCELLED_TTL}, counted from
+     * now or from the departure time if that is still to come.
+     */
+    T createCancelled(Scenario scenario, long stationId, String platformName, String train, LocalTime startTime,
+                      String targetStation) {
+        final var untilDeparture = Duration.between(LocalTime.now(), startTime);
+        final var ttl = untilDeparture.isNegative() ? CANCELLED_TTL : untilDeparture.plus(CANCELLED_TTL);
+        return withExpiry(create(scenario, stationId, platformName, train, startTime, targetStation,
+                INFO_TEXT_TRAIN_CANCELLED), Instant.now().plus(ttl));
+    }
+
+    abstract T withExpiry(T event, Instant expiresAt);
+
+    protected static Instant expiryFromStartTime(LocalTime startTime) {
+        return Instant.now().plus(Duration.between(LocalTime.now(), startTime).plusMinutes(1));
     }
 
     static class DepartureEventFactory extends StationBoardEventFactory<StationBoardDepartureEvent> {
@@ -31,8 +49,13 @@ abstract class StationBoardEventFactory<T extends StationBoardEvent> {
         public StationBoardDepartureEvent create(Scenario scenario, long stationId, String platformName, String train, LocalTime startTime, String targetStation, String information) {
             return new StationBoardDepartureEvent(new StationBoardEvent.StationInfo(stationId, platformName,
                     train, timeText(startTime), information),
-                    targetStation, createTtlFromStartTime(startTime)
+                    targetStation, expiryFromStartTime(startTime)
             );
+        }
+
+        @Override
+        StationBoardDepartureEvent withExpiry(StationBoardDepartureEvent event, Instant expiresAt) {
+            return new StationBoardDepartureEvent(event.stationInfo(), event.target(), expiresAt);
         }
     }
 
@@ -48,8 +71,13 @@ abstract class StationBoardEventFactory<T extends StationBoardEvent> {
                                                LocalTime startTime, String targetStation, String information) {
             return new StationBoardArrivalEvent(new StationBoardEvent.StationInfo(stationId, platformName,
                     train, timeText(plusAverageExecutionTime(scenario.getId(), startTime)), information),
-                    targetStation, createTtlFromStartTime(arrivalTime(scenario))
+                    targetStation, expiryFromStartTime(arrivalTime(scenario))
             );
+        }
+
+        @Override
+        StationBoardArrivalEvent withExpiry(StationBoardArrivalEvent event, Instant expiresAt) {
+            return new StationBoardArrivalEvent(event.stationInfo(), event.sourceStationName(), expiresAt);
         }
 
         private LocalTime plusAverageExecutionTime(long scenarioId, LocalTime startTime) {

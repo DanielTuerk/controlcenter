@@ -117,19 +117,26 @@ export class StationComponent implements OnDestroy {
       : columns.filter(column => column !== 'station');
   }
 
-  private upsertWithTtl<T extends { stationInfo?: { key?: string }, ttlInMs?: number }>(
+  /* localExpiresAt is set by the WebSocketService when the event is received */
+  private upsertWithTtl<T extends { stationInfo?: { key?: string }, localExpiresAt?: number }>(
     list: WritableSignal<T[]>, timers: Map<string, ReturnType<typeof setTimeout>>, event: T
   ): void {
-    list.update(entries => this.upsertByKey(entries, event));
-
     const key = event.stationInfo?.key;
     if (key === undefined) return;
 
-    clearTimeout(timers.get(key));
-    timers.set(key, setTimeout(() => {
+    const remainingInMs = (event.localExpiresAt ?? 0) - Date.now();
+    const remove = () => {
       list.update(entries => entries.filter(entry => entry.stationInfo?.key !== key));
       timers.delete(key);
-    }, event.ttlInMs ?? 0));
+    };
+
+    clearTimeout(timers.get(key));
+    if (remainingInMs <= 0) {
+      remove();
+      return;
+    }
+    list.update(entries => this.upsertByKey(entries, event));
+    timers.set(key, setTimeout(remove, remainingInMs));
   }
 
   private upsertByKey<T extends { stationInfo?: { key?: string } }>(list: T[], event: T): T[] {

@@ -3,6 +3,8 @@ package io.github.danieltuerk.controlcenter.shared.station;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
+import java.time.Instant;
+
 /**
  * @author Daniel Tuerk
  */
@@ -10,7 +12,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 @Tag(ref = "websocket")
 public record StationBoardDepartureEvent(StationInfo stationInfo,
                                          String target,
-                                         long ttlInMs) implements StationBoardEvent {
+                                         @Schema(hidden = true) Instant expiresAt) implements StationBoardEvent {
 
     @Override
     public String getCacheKey() {

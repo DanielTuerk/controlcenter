@@ -1,11 +1,11 @@
 package io.github.danieltuerk.controlcenter;
 
-import tools.jackson.databind.json.JsonMapper;
 import io.github.danieltuerk.controlcenter.shared.Event;
 import io.github.danieltuerk.controlcenter.shared.EventCache;
 import io.github.danieltuerk.controlcenter.shared.StateEvent;
 import io.github.danieltuerk.controlcenter.shared.bus.BusDataEvent;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.quarkus.websockets.next.Connection;
 import io.quarkus.websockets.next.OnBinaryMessage;
 import io.quarkus.websockets.next.OnClose;
 import io.quarkus.websockets.next.OnOpen;
@@ -14,6 +14,7 @@ import io.quarkus.websockets.next.WebSocketConnection;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
@@ -98,15 +99,17 @@ public class EventBroadcaster {
     private void sendEvent(Event event, Set<WebSocketConnection> connections) {
         meterRegistry.counter(MetricConstants.EVENTS_BROADCAST_TOTAL, "type", event.getClass().getSimpleName())
                 .increment();
+
+        if (event.getClass() != BusDataEvent.class) {
+            // avoid log spam
+            log.debug("sending {} to {}", event, connections.stream().map(Connection::id).collect(Collectors.toSet()));
+        }
+
         String json;
         try {
             json = jsonMapper.writeValueAsString(event);
             connections.forEach(connection -> {
                 try {
-                    if (event.getClass() != BusDataEvent.class) {
-                        // avoid log spam
-                        log.debug("sending {} to {}", event, connection.id());
-                    }
                     connection.sendText(
                             "%s: %s".formatted(event.getClass().getSimpleName(), json))
                         .subscribe().with(

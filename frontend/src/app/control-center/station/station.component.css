@@ -9,6 +9,16 @@
   width: 100%;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+}
+
+.header-actions mat-divider {
+  height: 2rem;
+  margin: 0 0.5rem;
+}
+
 .station-filter {
   width: 100%;
   max-width: 20rem;

@@ -10,6 +10,8 @@ import {Station, StationBoardArrivalEvent, StationBoardDepartureEvent} from "../
 import {StationSubscription} from "../../shared/websocket/station.subscription";
 import {StationService} from "../../shared/station.service";
 import {MatDivider} from "@angular/material/list";
+import {ActivatedRoute, RouterLink} from "@angular/router";
+import {ConfigService, KEY_STATION_DEFAULT} from "../../shared/config.service";
 
 @Component({
   selector: 'app-station',
@@ -25,7 +27,8 @@ import {MatDivider} from "@angular/material/list";
     MatFormField,
     MatLabel,
     MatSelect,
-    MatOption
+    MatOption,
+    RouterLink
   ],
   templateUrl: './station.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -35,6 +38,10 @@ export class StationComponent implements OnDestroy {
 
   private stationSubscription = inject(StationSubscription);
   private stationService = inject(StationService);
+  private configService = inject(ConfigService);
+
+  /* the popout window shows only the board, so it offers no way to leave or duplicate it */
+  protected readonly isPopout = inject(ActivatedRoute).snapshot.data['popout'] === true;
 
   protected arrivals = signal<StationBoardArrivalEvent[]>([]);
   protected departures = signal<StationBoardDepartureEvent[]>([]);
@@ -52,14 +59,22 @@ export class StationComponent implements OnDestroy {
   protected filteredDepartures = computed(() =>
     this.sortByTime(this.filterByStation(this.departures(), this.selectedStationId())));
 
-  protected arrivalColumns: string[] = ['station', 'platform', 'train', 'time', 'source', 'information'];
-  protected departureColumns: string[] = ['station', 'platform', 'train', 'time', 'target', 'information'];
+  private stationNames = computed(() =>
+    new Map(this.stations().map(station => [station.id, station.name])));
+
+  protected arrivalColumns = computed(() =>
+    this.visibleColumns(['station', 'platform', 'train', 'time', 'source', 'information']));
+  protected departureColumns = computed(() =>
+    this.visibleColumns(['station', 'platform', 'train', 'time', 'target', 'information']));
 
   private arrivalTtlTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private departureTtlTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor() {
-    this.stationService.loadStations().subscribe(stations => this.stations.set(stations));
+    this.stationService.loadStations().subscribe(stations => {
+      this.stations.set(stations);
+      this.selectDefaultStation();
+    });
 
     this.stationSubscription.stationBoardArrival().subscribe(event =>
       this.upsertWithTtl(this.arrivals, this.arrivalTtlTimers, event));
@@ -79,6 +94,27 @@ export class StationComponent implements OnDestroy {
 
   protected openPopout(): void {
     window.open('/cc/station-board-popout', 'stationBoardPopout', 'popup,width=1200,height=800');
+  }
+
+  /* keeps "all stations" if no default is configured or the configured station no longer exists */
+  private selectDefaultStation(): void {
+    this.configService.loadConfigValue(KEY_STATION_DEFAULT).subscribe(value => {
+      const station = this.stations().find(s => String(s.id) === value);
+      if (station?.id !== undefined) {
+        this.selectedStationId.set(station.id);
+      }
+    });
+  }
+
+  protected stationName(stationId?: number): string {
+    return this.stationNames().get(stationId) ?? '';
+  }
+
+  /* the station column is redundant as long as the board is filtered to a single station */
+  private visibleColumns(columns: string[]): string[] {
+    return this.selectedStationId() === this.ALL_STATIONS
+      ? columns
+      : columns.filter(column => column !== 'station');
   }
 
   private upsertWithTtl<T extends { stationInfo?: { key?: string }, ttlInMs?: number }>(

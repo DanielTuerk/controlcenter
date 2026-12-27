@@ -24,7 +24,8 @@ export const routes:Routes = [
      `router.url.startsWith('/cc')` check doesn't force-navigate it back to '/cc/viewer'.
      */
     path: 'cc/station-board-popout',
-    component: StationComponent
+    component: StationComponent,
+    data: {popout: true}
   },
   {
     path: 'cc',

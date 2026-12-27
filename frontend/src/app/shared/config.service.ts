@@ -5,6 +5,7 @@ import {catchError, tap} from 'rxjs/operators';
 import {EMPTY, Observable, of} from 'rxjs';
 
 export const KEY_CONSTRUCTION_DEFAULT = 'construction.default';
+export const KEY_STATION_DEFAULT = 'station.default';
 
 @Injectable({providedIn: 'root'})
 export class ConfigService {

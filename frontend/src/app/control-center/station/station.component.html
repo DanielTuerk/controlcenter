@@ -2,9 +2,17 @@
   <mat-card-header>
     <div class="header-row">
       <mat-card-title>Station Board</mat-card-title>
-      <button matIconButton (click)="openPopout()" title="Open in new window">
-        <mat-icon>open_in_new</mat-icon>
-      </button>
+      @if (!isPopout) {
+        <div class="header-actions">
+          <a matIconButton routerLink="/cc/settings/common" title="Station board settings">
+            <mat-icon>settings</mat-icon>
+          </a>
+          <mat-divider [vertical]="true"></mat-divider>
+          <button matIconButton (click)="openPopout()" title="Open in new window">
+            <mat-icon>open_in_new</mat-icon>
+          </button>
+        </div>
+      }
     </div>
   </mat-card-header>
   <mat-card-content>
@@ -26,7 +34,7 @@
 
           <ng-container matColumnDef="station">
             <th mat-header-cell *matHeaderCellDef> Station</th>
-            <td mat-cell *matCellDef="let element"> {{ element.stationInfo?.stationId }}</td>
+            <td mat-cell *matCellDef="let element"> {{ stationName(element.stationInfo?.stationId) }}</td>
           </ng-container>
 
           <ng-container matColumnDef="platform">
@@ -54,8 +62,8 @@
             <td mat-cell *matCellDef="let element"> {{ element.stationInfo?.information }}</td>
           </ng-container>
 
-          <tr mat-header-row *matHeaderRowDef="arrivalColumns"></tr>
-          <tr mat-row *matRowDef="let _row; columns: arrivalColumns;"></tr>
+          <tr mat-header-row *matHeaderRowDef="arrivalColumns()"></tr>
+          <tr mat-row *matRowDef="let _row; columns: arrivalColumns();"></tr>
         </table>
       </div>
 
@@ -67,7 +75,7 @@
 
           <ng-container matColumnDef="station">
             <th mat-header-cell *matHeaderCellDef> Station</th>
-            <td mat-cell *matCellDef="let element"> {{ element.stationInfo?.stationId }}</td>
+            <td mat-cell *matCellDef="let element"> {{ stationName(element.stationInfo?.stationId) }}</td>
           </ng-container>
 
           <ng-container matColumnDef="platform">
@@ -95,8 +103,8 @@
             <td mat-cell *matCellDef="let element"> {{ element.stationInfo?.information }}</td>
           </ng-container>
 
-          <tr mat-header-row *matHeaderRowDef="departureColumns"></tr>
-          <tr mat-row *matRowDef="let _row; columns: departureColumns;"></tr>
+          <tr mat-header-row *matHeaderRowDef="departureColumns()"></tr>
+          <tr mat-row *matRowDef="let _row; columns: departureColumns();"></tr>
         </table>
       </div>
     </div>

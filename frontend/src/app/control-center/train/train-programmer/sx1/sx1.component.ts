@@ -1,4 +1,4 @@
-import {Component, inject, signal} from '@angular/core';
+import {Component, computed, inject, signal} from '@angular/core';
 import {MatButton} from "@angular/material/button";
 import {MatCard, MatCardContent, MatCardFooter, MatCardHeader, MatCardTitle} from "@angular/material/card";
 import {MatCheckbox} from "@angular/material/checkbox";
@@ -10,6 +10,11 @@ import {MatProgressSpinner} from "@angular/material/progress-spinner";
 import {Observable} from "rxjs";
 import {finalize} from "rxjs/operators";
 import {ProgrammerFormat, Sx1AuxChannel, Sx1ExtendedTrainDto, Sx1TrainDto} from "../../../../../shared/openapi-gen";
+
+/** Values of the SX1 form, the numbers are unknown until they are entered or read from the decoder. */
+type Sx1Form = Partial<Sx1TrainDto> & Pick<Sx1TrainDto, 'type' | 'twoPartStop'>;
+type Sx1ExtendedForm = Partial<Sx1ExtendedTrainDto> &
+  Pick<Sx1ExtendedTrainDto, 'type' | 'swapRailConnection' | 'swapEngineConnection' | 'swapLightConnection' | 'afb'>;
 
 @Component({
   selector: 'app-sx1',
@@ -33,8 +38,26 @@ import {ProgrammerFormat, Sx1AuxChannel, Sx1ExtendedTrainDto, Sx1TrainDto} from 
 })
 export class Sx1Component {
   private trainProgrammerService = inject(TrainProgrammerService);
-  sx1Data = signal<Sx1TrainDto>({type:ProgrammerFormat.Sx1});
-  sx1ExtendedData = signal<Sx1ExtendedTrainDto>({type:ProgrammerFormat.Sx1Extended});
+  sx1Data = signal<Sx1Form>({type: ProgrammerFormat.Sx1, twoPartStop: false});
+  sx1ExtendedData = signal<Sx1ExtendedForm>({
+    type: ProgrammerFormat.Sx1Extended,
+    swapRailConnection: false,
+    swapEngineConnection: false,
+    swapLightConnection: false,
+    afb: false,
+  });
+
+  /** The data to write, `undefined` as long as a value is missing. */
+  protected readonly sx1Write = computed<Sx1TrainDto | undefined>(() => {
+    const {address, vmax, afb, pulseWidth, ...data} = this.sx1Data();
+    return address != null && vmax != null && afb != null && pulseWidth != null
+      ? {...data, address, vmax, afb, pulseWidth}
+      : undefined;
+  });
+  protected readonly sx1ExtendedWrite = computed<Sx1ExtendedTrainDto | undefined>(() => {
+    const {auxChannel, ruleVariant, ...data} = this.sx1ExtendedData();
+    return auxChannel != null && ruleVariant != null ? {...data, auxChannel, ruleVariant} : undefined;
+  });
 
   protected readonly auxChannels: { value: Sx1AuxChannel, label: string }[] = [
     {value: Sx1AuxChannel.None, label: 'no auxiliary channel'},
@@ -67,7 +90,10 @@ export class Sx1Component {
   }
 
   protected writeSx1Base() {
-    this.run(this.trainProgrammerService.write(ProgrammerFormat.Sx1, this.sx1Data()));
+    const data = this.sx1Write();
+    if (data) {
+      this.run(this.trainProgrammerService.write(ProgrammerFormat.Sx1, data));
+    }
   }
 
   protected readSx1Extended() {
@@ -77,6 +103,9 @@ export class Sx1Component {
   }
 
   protected writeSx1Extended() {
-    this.run(this.trainProgrammerService.write(ProgrammerFormat.Sx1Extended, this.sx1ExtendedData()));
+    const data = this.sx1ExtendedWrite();
+    if (data) {
+      this.run(this.trainProgrammerService.write(ProgrammerFormat.Sx1Extended, data));
+    }
   }
 }

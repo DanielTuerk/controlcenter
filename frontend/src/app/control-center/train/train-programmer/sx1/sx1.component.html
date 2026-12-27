@@ -50,7 +50,7 @@
       <button type="button" matButton="outlined" [disabled]="busy()" (click)="readSx1Base()">
         Read
       </button>
-      <button type="button" matButton="outlined" [disabled]="busy()" (click)="writeSx1Base()">
+      <button type="button" matButton="outlined" [disabled]="busy() || !sx1Write()" (click)="writeSx1Base()">
         Write
       </button>
     </mat-card-footer>
@@ -111,7 +111,8 @@
       <button type="button" matButton="outlined" [disabled]="busy()" (click)="readSx1Extended()">
         Read
       </button>
-      <button type="button" matButton="outlined" [disabled]="busy()" (click)="writeSx1Extended()">
+      <button type="button" matButton="outlined" [disabled]="busy() || !sx1ExtendedWrite()"
+              (click)="writeSx1Extended()">
         Write
       </button>
     </mat-card-footer>

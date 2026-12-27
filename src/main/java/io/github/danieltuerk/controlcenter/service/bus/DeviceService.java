@@ -18,6 +18,7 @@ import io.github.danieltuerk.selectrix4java.device.RailVoltageListener;
 import io.github.danieltuerk.selectrix4java.device.SystemFormatListener;
 import io.github.danieltuerk.selectrix4java.device.serial.SerialDevice;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.quarkus.runtime.ShutdownEvent;
 import io.quarkus.runtime.Startup;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
@@ -25,6 +26,7 @@ import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 
+import java.time.Duration;
 import java.util.Optional;
 
 /**
@@ -34,6 +36,9 @@ import java.util.Optional;
 @Startup
 @ApplicationScoped
 public class DeviceService {
+
+    private static final Duration RAIL_VOLTAGE_CHECK_INTERVAL = Duration.ofMillis(500);
+    private static final Duration RAIL_VOLTAGE_OFF_TIMEOUT = Duration.ofSeconds(3);
 
     private final DeviceManager selectrixDeviceManager;
     private final io.github.danieltuerk.controlcenter.service.bus.DeviceManager deviceManager;
@@ -89,11 +94,29 @@ public class DeviceService {
         initConnectionListener();
     }
 
+    /**
+     * Select the device for the next connect. Rejected while another device is connected: it has to be disconnected
+     * explicitly, so that no client can stop a running layout by accident.
+     */
     public void changeDevice(DeviceInfo deviceInfo) throws DeviceAccessException {
-        activeDevice = selectrixDeviceManager.getDeviceById(deviceInfo.getKey())
+        Device device = selectrixDeviceManager.getDeviceById(deviceInfo.getKey())
             .orElseThrow(() -> new DeviceAccessException("no device registered for key: %s available: %s"
                 .formatted(deviceInfo.getKey(), selectrixDeviceManager.getDevices())));
+        if (device != activeDevice && getConnectedDevice().isPresent()) {
+            throw new DeviceAccessException("disconnect the connected device first: %s"
+                    .formatted(activeDeviceInfo.getKey()));
+        }
+        activeDevice = device;
         activeDeviceInfo = deviceInfo;
+    }
+
+    /**
+     * Release the port on shutdown, which includes the live reload of the dev mode where the JVM keeps running.
+     */
+    void onShutdown(@Observes ShutdownEvent evt) throws DeviceAccessException {
+        if (getConnectedDevice().isPresent()) {
+            disconnect();
+        }
     }
 
     public void connect() throws DeviceAccessException {
@@ -107,8 +130,35 @@ public class DeviceService {
     public void disconnect() throws DeviceAccessException {
         if (activeDevice == null) throw new DeviceAccessException("no active device");
         if (!activeDevice.isConnected()) throw new DeviceAccessException("device not connected");
+        switchOffRailVoltage(activeDevice);
         activeDevice.disconnect();
         meterRegistry.counter(MetricConstants.DEVICE_DISCONNECT_TOTAL).increment();
+    }
+
+    /**
+     * Stop the trains, they would otherwise keep driving without any control. The command is only queued and the
+     * disconnect drops the queue, so wait until the central unit reports the voltage as off. A failure is logged only:
+     * a broken connection still has to be closable.
+     */
+    private void switchOffRailVoltage(Device device) {
+        try {
+            // the programmer mode pauses the bus, nothing would be sent
+            device.programmer().leaveMode();
+            device.setRailVoltage(false);
+            final long deadline = System.nanoTime() + RAIL_VOLTAGE_OFF_TIMEOUT.toNanos();
+            // wait at least once: the reported state can be older than the queued command
+            do {
+                Thread.sleep(RAIL_VOLTAGE_CHECK_INTERVAL);
+            } while (device.getRailVoltage() && System.nanoTime() < deadline);
+            if (device.getRailVoltage()) {
+                log.error("rail voltage is still on, disconnecting anyway");
+            }
+        } catch (DeviceAccessException | RuntimeException e) {
+            log.error("can't switch off the rail voltage, disconnecting anyway", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("interrupted while switching off the rail voltage", e);
+        }
     }
 
     public Optional<Device> getConnectedDevice() {

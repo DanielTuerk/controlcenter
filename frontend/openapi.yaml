@@ -73,6 +73,11 @@ components:
         displayValue:
           type: string
     BusBitDto:
+      required:
+        - bus
+        - address
+        - bit
+        - state
       type: object
       properties:
         bus:
@@ -104,6 +109,10 @@ components:
         bitState:
           type: boolean
     BusDataDto:
+      required:
+        - bus
+        - address
+        - value
       type: object
       properties:
         bus:
@@ -558,6 +567,8 @@ components:
         cron:
           type: string
           nullable: true
+        cacheKey:
+          type: string
     ScenarioStateEvent:
       description: scenario status update sent via WebSocket
       type: object
@@ -771,6 +782,11 @@ components:
         \ again afterwards."
       required:
       - type
+      - swapRailConnection
+      - swapEngineConnection
+      - swapLightConnection
+      - afb
+      - ruleVariant
       type: object
       properties:
         type:
@@ -800,6 +816,11 @@ components:
       description: train data of SX1 data
       required:
       - type
+      - address
+      - twoPartStop
+      - vmax
+      - afb
+      - pulseWidth
       type: object
       properties:
         type:
@@ -2816,9 +2837,4 @@ paths:
       operationId: docsGet
 info:
   title: controlcenter API
-  version: 0.3.2-SNAPSHOT
-servers:
-- url: http://localhost:8080
-  description: Auto generated value
-- url: http://0.0.0.0:8080
-  description: Auto generated value
+  version: 0.5-SNAPSHOT

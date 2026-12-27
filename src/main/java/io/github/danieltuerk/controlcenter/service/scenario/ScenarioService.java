@@ -80,7 +80,7 @@ public class ScenarioService {
         log.info("schedule scenario {} [{}] for: {}", scenario.getName(), scenario.getId(), scenario.getCron());
         scenarioTriggerKeys.put(scenarioId, scheduler.newJob(jobIdentity(scenarioId))
             .setCron(cron)
-            .setTask(executionContext -> scenarioExecutor.startScenario(scenario))
+                .setTask(_ -> scenarioExecutor.startScenario(scenario))
             .schedule()
         );
 

@@ -1,13 +1,12 @@
 package io.github.danieltuerk.controlcenter.api;
 
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.DeserializationFeature;
-import tools.jackson.databind.json.JsonMapper;
 import io.github.danieltuerk.controlcenter.shared.Event;
 import lombok.extern.slf4j.Slf4j;
 import org.awaitility.core.ConditionTimeoutException;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URI;
 import java.util.Arrays;
@@ -31,10 +30,7 @@ public class WebSocketEventReceiver {
 
     private final List<String> receivedMessages = new CopyOnWriteArrayList<>();
     private volatile String clientId;
-    // events are only sent to the client, some lack creator properties (e.g. ScenarioStateEvent#scenarioId)
-    private final JsonMapper jsonMapper = JsonMapper.builder()
-        .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
-        .build();
+    private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
     public WebSocketEventReceiver() {
         ensureWebSocketConnected();

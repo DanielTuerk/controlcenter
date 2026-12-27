@@ -86,6 +86,14 @@ class TrainProgrammerResourceTest {
     }
 
     @Test
+    void writeSx1WithOneMissingPrimitiveIsRejected() {
+        // twoPartStop must not silently be written to the decoder as false
+        write("""
+                {"type":"SX1","address":24,"vmax":5,"afb":3,"pulseWidth":2}
+                """, 400);
+    }
+
+    @Test
     void readSx1Extended() {
         // factory settings of the test device: rail connections swapped, AFB without auxiliary channel, soft control
         given()

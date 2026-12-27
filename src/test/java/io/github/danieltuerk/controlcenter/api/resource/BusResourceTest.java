@@ -8,7 +8,11 @@ import io.github.danieltuerk.controlcenter.shared.bus.SystemFormatEvent;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.notNullValue;
@@ -111,6 +115,17 @@ class BusResourceTest extends BaseIt {
 
         // Verify BusDataEvent (we only assert type + bus/address)
         EVENT_RECEIVER.verifyReceivedEvent(BusDataEvent.class, "\"bus\":" + bus, "\"address\":" + address);
+    }
+
+    @Test
+    @Order(8)
+    void testSendIncompleteBusBitIsRejected() {
+        given()
+                .contentType(ContentType.JSON)
+                .body("{\"bus\":0,\"address\":99,\"bit\":4}")
+                .when().post("/api/bus/bus-bit")
+                .then()
+                .statusCode(400);
     }
 
     @Test

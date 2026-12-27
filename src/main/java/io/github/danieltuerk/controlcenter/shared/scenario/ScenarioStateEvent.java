@@ -19,8 +19,8 @@ public class ScenarioStateEvent extends AbstractItemStateEvent {
     public ScenarioStateEvent() {
     }
 
-    public ScenarioStateEvent(long scenarioId, RUN_STATE state) {
-        super(scenarioId);
+    public ScenarioStateEvent(long itemId, RUN_STATE state) {
+        super(itemId);
         this.state = state;
     }
 

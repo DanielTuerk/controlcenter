@@ -1,5 +1,6 @@
 package io.github.danieltuerk.controlcenter.shared.bus;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import io.github.danieltuerk.controlcenter.shared.StateEvent;
 import lombok.Getter;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -20,6 +21,7 @@ public class RecordingEvent implements StateEvent {
         this.state = state;
     }
 
+    @JsonCreator
     public RecordingEvent(RECORDING_STATE state, String filePath) {
         this.state = state;
         this.filePath = filePath;

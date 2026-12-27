@@ -2,6 +2,7 @@ package io.github.danieltuerk.controlcenter.api.resource;
 
 import io.github.danieltuerk.controlcenter.api.BaseIt;
 import io.github.danieltuerk.controlcenter.api.ItUtil;
+import io.github.danieltuerk.controlcenter.shared.bus.RailVoltageEvent;
 import io.github.danieltuerk.controlcenter.shared.device.DeviceConnectionEvent;
 import io.github.danieltuerk.controlcenter.shared.device.DeviceDataChangedEvent;
 import io.quarkus.test.junit.QuarkusTest;
@@ -12,7 +13,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.*;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.notNullValue;
 
 @QuarkusTest
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -211,5 +215,35 @@ class DeviceResourceTest extends BaseIt {
         // Now disconnect
         ItUtil.disconnectTestDevice();
         EVENT_RECEIVER.verifyReceivedEvent(DeviceConnectionEvent.class, "\"connected\":false", "\"key\":\"TEST\"");
+    }
+
+    @Test
+    @Order(11)
+    void testConnectOtherDeviceIsRejectedWhileConnected() {
+        Long otherId = given()
+                .contentType(ContentType.JSON)
+                .body("{\"key\":\"IT-DEVICE-SWITCH\",\"type\":\"TEST\"}")
+                .when().post("/api/devices")
+                .then().statusCode(201)
+                .extract().jsonPath().getLong("id");
+        ItUtil.connectTestDevice();
+
+        given().contentType(ContentType.JSON).pathParam("id", otherId)
+                .when().post("/api/devices/{id}/connect")
+                .then().statusCode(500);
+
+        // the first device is still the connected one
+        ItUtil.disconnectTestDevice();
+    }
+
+    @Test
+    @Order(12)
+    void testDisconnectSwitchesOffRailVoltage() {
+        ItUtil.connectTestDevice();
+        ItUtil.enableRailvoltage(EVENT_RECEIVER);
+
+        ItUtil.disconnectTestDevice();
+
+        EVENT_RECEIVER.verifyReceivedEvent(RailVoltageEvent.class, "\"state\":false");
     }
 }

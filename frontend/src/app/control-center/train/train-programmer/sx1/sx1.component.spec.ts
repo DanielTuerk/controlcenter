@@ -25,34 +25,59 @@ describe('Sx1Component', () => {
     expect(component).toBeTruthy();
   });
 
+  function enter(name: string, value: string) {
+    const input = fixture.nativeElement.querySelector(`input[name="${name}"]`) as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }
+
+  function writeButtons(): HTMLButtonElement[] {
+    const buttons = fixture.nativeElement.querySelectorAll('button');
+    return [buttons[1], buttons[3]];
+  }
+
+  it('should not allow to write while values are missing', () => {
+    enter('address', '24');
+    fixture.detectChanges();
+
+    expect(writeButtons().map(button => button.disabled)).toEqual([true, true]);
+  });
+
   it('should write the values entered in the form', () => {
     const element: HTMLElement = fixture.nativeElement;
-    const address = element.querySelector<HTMLInputElement>('input[name="address"]')!;
-    address.value = '24';
-    address.dispatchEvent(new Event('input'));
+    enter('address', '24');
+    enter('vmax', '5');
+    enter('afb', '3');
+    enter('pulseWidth', '2');
     element.querySelector<HTMLInputElement>('mat-checkbox[name="twoPartStop"] input')!.click();
 
-    element.querySelectorAll<HTMLButtonElement>('button')[1].click();
+    fixture.detectChanges();
+    writeButtons()[0].click();
 
     const request = TestBed.inject(HttpTestingController).expectOne('/api/train-programmer/SX1');
     expect(request.request.method).toBe('PUT');
-    expect(request.request.body).toEqual({type: 'SX1', address: 24, twoPartStop: true});
+    expect(request.request.body).toEqual(
+      {type: 'SX1', address: 24, twoPartStop: true, vmax: 5, afb: 3, pulseWidth: 2});
   });
 
-  it('should write the advanced values entered in the form', () => {
+  it('should write the advanced values entered in the form', async () => {
     const element: HTMLElement = fixture.nativeElement;
     element.querySelector<HTMLInputElement>('mat-checkbox[name="afb"] input')!.click();
     element.querySelector<HTMLInputElement>('mat-checkbox[name="swapLightConnection"] input')!.click();
-    const variant = element.querySelector<HTMLInputElement>('input[name="ruleVariant"]')!;
-    variant.value = '4';
-    variant.dispatchEvent(new Event('input'));
+    enter('ruleVariant', '4');
+    element.querySelector<HTMLElement>('mat-select[name="auxChannel"]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    document.querySelector<HTMLElement>('mat-option')!.click();
+    fixture.detectChanges();
 
-    element.querySelectorAll<HTMLButtonElement>('button')[3].click();
+    writeButtons()[1].click();
 
     const request = TestBed.inject(HttpTestingController).expectOne('/api/train-programmer/SX1_EXTENDED');
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual({
-      type: 'SX1_EXTENDED', afb: true, swapLightConnection: true, ruleVariant: 4
+      type: 'SX1_EXTENDED', swapRailConnection: false, swapEngineConnection: false, swapLightConnection: true,
+      afb: true, auxChannel: 'NONE', ruleVariant: 4
     });
   });
 

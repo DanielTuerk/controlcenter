@@ -84,18 +84,20 @@ export class ScenarioComponent {
       this.scenarioSubscription.scenarioSchedule().subscribe((event) => {
         let scenarioById = this.scenarioById(event.scenarioId!);
 
-        let scheduled = event.on ?? false;
-        if (scheduled) {
-          scenarioById!.cron = event.cron!;
-        } else {
-          scenarioById!.cron = null;
-          scenarioById!.runState = null;
+        // the state of a deleted scenario is still replayed
+        if (!scenarioById) {
+          return;
         }
-        scenarioById!.scheduledExecutionTimeAsText = this.timeStringFromCron(scenarioById!.cron);
+        // the run state is not touched, it comes with its own event and the replay order of both is not guaranteed
+        scenarioById.cron = event.on ? event.cron! : null;
+        scenarioById.scheduledExecutionTimeAsText = this.timeStringFromCron(scenarioById.cron);
       });
 
       this.scenarioSubscription.scenarioStateChanged().subscribe((event) => {
         let scenarioById = this.scenarioById(event.itemId!);
+        if (!scenarioById) {
+          return;
+        }
         scenarioById!.runState = event.state ?? null;
         scenarioById!.scheduledExecutionTimeAsText = this.timeStringFromCron(scenarioById!.cron);
 
@@ -152,7 +154,17 @@ export class ScenarioComponent {
 
   private reloadScenarioData() {
     this.scenarioService.loadScenarios().subscribe(data => {
+      const previous = this.scenarios();
       this.mapData(data);
+      // the states are only sent on changes, so keep them over the reload of the scenario data
+      this.scenarios().forEach(scenario => {
+        const old = previous.find(x => x.scenarioId === scenario.scenarioId);
+        if (old) {
+          scenario.runState = old.runState;
+          scenario.cron = old.cron;
+          scenario.scheduledExecutionTimeAsText = old.scheduledExecutionTimeAsText;
+        }
+      });
     });
   }
 

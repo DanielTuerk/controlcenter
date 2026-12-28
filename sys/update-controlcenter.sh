@@ -1,7 +1,7 @@
 #!/bin/sh
 # Updates controlcenter on the Raspberry Pi: downloads the linux-aarch64 executable of a GitHub
 # release, points DAEMON in the init script to it and restarts the service.
-# The data directory (.cc) is moved to a backup, so the new version starts with an empty one.
+# The data directory (.cc) is copied to a backup first, the new version continues with the existing data.
 #
 # Usage: sudo ./update-controlcenter.sh                  latest release
 #        sudo ./update-controlcenter.sh --snapshot       latest build of master
@@ -90,7 +90,7 @@ echo "Action:    update to $description"
 echo "Installed: ${current##*/}"
 echo "New:       $file"
 if [ -d "$DATA_DIR" ]; then
-    echo "Data:      $DATA_DIR is moved to a backup, the new version starts with an empty one"
+    echo "Data:      $DATA_DIR is copied to a backup, the new version continues with the existing data"
 fi
 confirm "Continue?"
 
@@ -121,14 +121,16 @@ service "$SERVICE" stop
 backup=
 if [ -d "$DATA_DIR" ]; then
     backup=$DATA_DIR.backup-$(date +%Y%m%d-%H%M%S)
-    echo "Moving $DATA_DIR to $backup"
-    mv "$DATA_DIR" "$backup" || {
+    echo "Copying $DATA_DIR to $backup"
+    cp -a "$DATA_DIR" "$backup" || {
+        rm -rf "$backup"
         start_and_check || true
         die "could not back up $DATA_DIR"
     }
 fi
 
-# gives the previous version its data back, keeping what the failed one has written
+# gives the previous version the data from before the update (the new one may have migrated the
+# database), keeping what the failed one has written
 restore_data() {
     [ -n "$backup" ] || return 0
     if [ -e "$DATA_DIR" ]; then

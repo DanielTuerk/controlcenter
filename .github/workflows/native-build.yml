@@ -1,5 +1,7 @@
 # Builds native (Mandrel) executables for Linux (x86_64 + aarch64) and Windows on every push to
 # master, and uploads them as downloadable workflow artifacts (Actions tab -> run -> Artifacts).
+# The arm64 executable is also published as pre-release "snapshot-<branch>", which is what
+# sys/update-controlcenter.sh downloads. Run the workflow manually to build another branch.
 
 name: Native Build
 
@@ -64,6 +66,9 @@ jobs:
     name: Build native executable (Linux arm64)
     runs-on: ubuntu-24.04-arm
 
+    permissions:
+      contents: write
+
     steps:
       - name: Checkout controlcenter
         uses: actions/checkout@v7
@@ -106,6 +111,22 @@ jobs:
           name: controlcenter-linux-aarch64
           path: release/controlcenter-linux-aarch64
           retention-days: 14
+
+      - name: Publish snapshot pre-release
+        if: github.ref_type == 'branch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # same replacement of special characters as in sys/update-controlcenter.sh
+          name=$(printf '%s' "$GITHUB_REF_NAME" | tr -c 'A-Za-z0-9._-' '-')
+          tag="snapshot-$name"
+          # the commit in the file name lets the update script detect a new build
+          file="release/controlcenter-$tag-${GITHUB_SHA::7}-linux-aarch64"
+          cp release/controlcenter-linux-aarch64 "$file"
+          # recreate, so the tag moves to the built commit
+          gh release delete "$tag" --yes --cleanup-tag || true
+          gh release create "$tag" "$file" --prerelease --target "$GITHUB_SHA" \
+            --title "Snapshot $GITHUB_REF_NAME" --notes "Build of $GITHUB_SHA"
 
   native-windows:
     name: Build native executable (Windows)

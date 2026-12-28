@@ -23,7 +23,7 @@
     "@angular/material": "^22.3.5",
     "@angular/platform-browser": "^22.3.4",
     "@angular/router": "^22.3.4",
-    "cron-parser": "^5.4.0",
+    "cron-parser": "^5.12.0",
     "node-int64": "^0.4.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",

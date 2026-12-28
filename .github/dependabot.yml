@@ -9,6 +9,15 @@ updates:
     directory: "/frontend" # Location of package manifests
     schedule:
       interval: "weekly"
+    groups:
+      # the Angular packages require each other in matching versions, so update them together
+      angular:
+        patterns:
+          - "@angular/*"
+    ignore:
+      # @angular/build 22 supports TypeScript 6.0 only; remove with the next Angular major
+      - dependency-name: "typescript"
+        versions: [ ">=6.1" ]
   - package-ecosystem: "maven"
     directory: "/"
     schedule:

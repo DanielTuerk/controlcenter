@@ -8,11 +8,19 @@ import io.github.danieltuerk.controlcenter.shared.device.DeviceInfo;
 import io.github.danieltuerk.selectrix4java.device.DeviceAccessException;
 import io.smallrye.common.annotation.Blocking;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.*;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponseSchema;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.List;
 
@@ -42,32 +50,28 @@ public class DeviceResource {
 
     @GET
     @Path("/{id}")
-    @APIResponseSchema(DeviceInfo.class)
-    public Response getById(@PathParam("id") Long id) {
+    public RestResponse<DeviceInfo> getById(@PathParam("id") Long id) {
         var byId = deviceManager.getById(id);
         if (byId.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return RestResponse.notFound();
         }
-        return Response.ok(byId.get()).build();
+        return RestResponse.ok(byId.get());
     }
 
     @POST
     @APIResponseSchema(value = DeviceInfo.class, responseCode = "201")
-    public Response create(DeviceInfo created) {
+    public RestResponse<DeviceInfo> create(DeviceInfo created) {
         var deviceInfo = deviceManager.create(created);
-        return Response.status(Response.Status.CREATED)
-            .entity(deviceInfo)
-            .build();
+        return RestResponse.status(RestResponse.Status.CREATED, deviceInfo);
     }
 
     @PUT
     @Path("/{id}")
-    @APIResponseSchema(DeviceInfo.class)
-    public Response update(@PathParam("id") Long id, DeviceInfo updated) {
+    public RestResponse<DeviceInfo> update(@PathParam("id") Long id, DeviceInfo updated) {
         if (!deviceManager.existsById(id)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return RestResponse.notFound();
         }
-        return Response.ok(deviceManager.update(id, updated)).build();
+        return RestResponse.ok(deviceManager.update(id, updated));
     }
 
     @DELETE

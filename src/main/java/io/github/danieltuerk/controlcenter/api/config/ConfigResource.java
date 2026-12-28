@@ -4,11 +4,15 @@ import io.github.danieltuerk.controlcenter.service.config.ConfigService;
 import io.github.danieltuerk.controlcenter.shared.config.ConfigNotAvailableException;
 import io.smallrye.common.annotation.Blocking;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.*;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import jakarta.ws.rs.core.Response.Status;
-import org.eclipse.microprofile.openapi.annotations.responses.APIResponseSchema;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.Set;
 
@@ -32,12 +36,11 @@ public class ConfigResource {
     @GET
     @Path("/{key}")
     @Produces(MediaType.TEXT_PLAIN)
-    @APIResponseSchema(String.class)
-    public Response loadValue(@PathParam("key") String key) {
+    public RestResponse<String> loadValue(@PathParam("key") String key) {
         try {
-            return Response.ok(configService.loadValue(key)).build();
+            return RestResponse.ok(configService.loadValue(key));
         } catch (ConfigNotAvailableException e) {
-            return Response.status(Status.NOT_FOUND).build();
+            return RestResponse.notFound();
         }
     }
 

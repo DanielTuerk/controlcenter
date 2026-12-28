@@ -10,9 +10,10 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import org.eclipse.microprofile.openapi.annotations.responses.APIResponseSchema;
+import org.jboss.resteasy.reactive.RestResponse;
 
 @Path("/api/train-programmer")
 @Produces(MediaType.APPLICATION_JSON)
@@ -28,9 +29,8 @@ public class TrainProgrammerResource {
 
     @GET
     @Path("/{format}")
-    @APIResponseSchema(TrainProgrammerDto.class)
-    public Response getById(@PathParam("format") ProgrammerFormat format) {
-        return execute(() -> Response.ok(trainProgrammerService.load(format)).build());
+    public RestResponse<TrainProgrammerDto> getById(@PathParam("format") ProgrammerFormat format) {
+        return execute(() -> RestResponse.ok(trainProgrammerService.load(format)));
     }
 
     @PUT
@@ -44,17 +44,15 @@ public class TrainProgrammerResource {
 
     @GET
     @Path("/firmware-version")
-    @APIResponseSchema(FirmwareVersionDto.class)
-    public Response readFirmwareVersion() {
-        return execute(() -> Response.ok(trainProgrammerService.readFirmwareVersion()).build());
+    public RestResponse<FirmwareVersionDto> readFirmwareVersion() {
+        return execute(() -> RestResponse.ok(trainProgrammerService.readFirmwareVersion()));
     }
 
     @GET
     @Path("/sx2/{parameter}")
-    @APIResponseSchema(Sx2ParameterDto.class)
-    public Response readSx2Parameter(@PathParam("parameter") int parameter) {
-        return execute(() -> Response.ok(
-                new Sx2ParameterDto(parameter, trainProgrammerService.readSx2(parameter))).build());
+    public RestResponse<Sx2ParameterDto> readSx2Parameter(@PathParam("parameter") int parameter) {
+        return execute(() -> RestResponse.ok(
+                new Sx2ParameterDto(parameter, trainProgrammerService.readSx2(parameter))));
     }
 
     @PUT
@@ -79,21 +77,21 @@ public class TrainProgrammerResource {
     }
 
     @FunctionalInterface
-    private interface ProgrammerAction {
-        Response run() throws DeviceAccessException;
+    private interface ProgrammerAction<T> {
+        T run() throws DeviceAccessException;
     }
 
-    private Response execute(ProgrammerAction action) {
+    private <T> T execute(ProgrammerAction<T> action) {
         try {
             return action.run();
         } catch (IllegalArgumentException e) {
-            return error(Response.Status.BAD_REQUEST, e);
+            throw new WebApplicationException(error(Response.Status.BAD_REQUEST, e));
         } catch (IllegalStateException e) {
-            return error(Response.Status.CONFLICT, e);
+            throw new WebApplicationException(error(Response.Status.CONFLICT, e));
         } catch (UnsupportedOperationException e) {
-            return error(Response.Status.NOT_IMPLEMENTED, e);
+            throw new WebApplicationException(error(Response.Status.NOT_IMPLEMENTED, e));
         } catch (DeviceAccessException e) {
-            return error(Response.Status.BAD_GATEWAY, e);
+            throw new WebApplicationException(error(Response.Status.BAD_GATEWAY, e));
         }
     }
 

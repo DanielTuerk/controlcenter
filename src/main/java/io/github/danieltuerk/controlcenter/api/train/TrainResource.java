@@ -6,10 +6,20 @@ import io.github.danieltuerk.controlcenter.shared.train.Train;
 import io.github.danieltuerk.controlcenter.shared.train.Train.DRIVING_DIRECTION;
 import io.smallrye.common.annotation.Blocking;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.*;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponseSchema;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.List;
 
@@ -31,42 +41,38 @@ public class TrainResource {
 
     @GET
     @Path("/{id}")
-    @APIResponseSchema(Train.class)
-    public Response getById(@PathParam("id") Long id) {
+    public RestResponse<Train> getById(@PathParam("id") Long id) {
         var byId = trainManager.getById(id);
         if (byId.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return RestResponse.notFound();
         }
-        return Response.ok(byId.get()).build();
+        return RestResponse.ok(byId.get());
     }
 
     @POST
     @APIResponseSchema(value = Train.class, responseCode = "201")
-    public Response create(TrainDto dto) {
+    public RestResponse<Train> create(TrainDto dto) {
         if (trainManager.getByAddress(dto.address()).isPresent()) {
-            return Response.status(Response.Status.CONFLICT)
+            throw new WebApplicationException(Response.status(Response.Status.CONFLICT)
                 .entity("train with address %d already exists!".formatted(dto.address()))
-                .build();
+                    .build());
         }
-        return Response.status(Response.Status.CREATED)
-            .entity(trainManager.create(dto))
-            .build();
+        return RestResponse.status(RestResponse.Status.CREATED, trainManager.create(dto));
     }
 
     @PUT
     @Path("/{id}")
-    @APIResponseSchema(Train.class)
-    public Response update(@PathParam("id") Long id, TrainDto dto) {
+    public RestResponse<Train> update(@PathParam("id") Long id, TrainDto dto) {
         if (!trainManager.existsById(id)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return RestResponse.notFound();
         }
         final var byAddress$ = trainManager.getByAddress(dto.address());
         if (byAddress$.isPresent() && !byAddress$.get().getId().equals(id)) {
-            return Response.status(Response.Status.CONFLICT)
+            throw new WebApplicationException(Response.status(Response.Status.CONFLICT)
                 .entity("train with address %d already exists!".formatted(dto.address()))
-                .build();
+                    .build());
         }
-        return Response.ok(trainManager.update(id, dto)).build();
+        return RestResponse.ok(trainManager.update(id, dto));
     }
 
     @DELETE

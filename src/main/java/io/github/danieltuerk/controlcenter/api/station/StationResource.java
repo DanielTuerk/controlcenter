@@ -15,6 +15,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponseSchema;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.List;
 
@@ -34,32 +35,28 @@ public class StationResource {
 
     @GET
     @Path("/{id}")
-    @APIResponseSchema(Station.class)
-    public Response getById(@PathParam("id") Long id) {
+    public RestResponse<Station> getById(@PathParam("id") Long id) {
         var byId = stationManager.getById(id);
         if (byId.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return RestResponse.notFound();
         }
-        return Response.ok(byId.get()).build();
+        return RestResponse.ok(byId.get());
     }
 
     @POST
     @APIResponseSchema(value = Station.class, responseCode = "201")
-    public Response create(StationDto created) {
+    public RestResponse<Station> create(StationDto created) {
         var station = stationManager.create(created);
-        return Response.status(Response.Status.CREATED)
-            .entity(station)
-            .build();
+        return RestResponse.status(RestResponse.Status.CREATED, station);
     }
 
     @PUT
     @Path("/{id}")
-    @APIResponseSchema(Station.class)
-    public Response update(@PathParam("id") Long id, StationDto updated) {
+    public RestResponse<Station> update(@PathParam("id") Long id, StationDto updated) {
         if (!stationManager.existsById(id)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return RestResponse.notFound();
         }
-        return Response.ok(stationManager.update(id, updated)).build();
+        return RestResponse.ok(stationManager.update(id, updated));
     }
 
     @DELETE

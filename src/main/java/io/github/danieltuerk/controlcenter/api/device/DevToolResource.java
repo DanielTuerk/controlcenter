@@ -7,11 +7,16 @@ import io.github.danieltuerk.controlcenter.service.bus.BusService;
 import io.github.danieltuerk.controlcenter.shared.EventCache;
 import io.github.danieltuerk.selectrix4java.device.DeviceAccessException;
 import io.smallrye.common.annotation.Blocking;
-import jakarta.ws.rs.*;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.extern.slf4j.Slf4j;
-import org.eclipse.microprofile.openapi.annotations.responses.APIResponseSchema;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.List;
 
@@ -35,24 +40,22 @@ public class DevToolResource {
         this.eventBroadcaster = eventBroadcaster;
     }
 
-    @APIResponseSchema(String.class)
     @GET
     @Produces(MediaType.TEXT_PLAIN)
     @Path("/bus-dump")
-    public Response createBusDump() {
+    public RestResponse<String> createBusDump() {
         try {
-            return Response.ok(busService.dumpBusData()).build();
+            return RestResponse.ok(busService.dumpBusData());
         } catch (DeviceAccessException e) {
             log.error("can't create bus dump", e);
-            return Response.serverError().build();
+            return RestResponse.status(Response.Status.INTERNAL_SERVER_ERROR);
         }
     }
 
-    @APIResponseSchema(List.class)
     @GET
     @Path("/bus-dump/list")
-    public Response listBusDumps() {
-        return Response.ok(workspace.listBusDumps()).build();
+    public RestResponse<List<String>> listBusDumps() {
+        return RestResponse.ok(workspace.listBusDumps());
     }
 
     @POST
@@ -67,19 +70,17 @@ public class DevToolResource {
         }
     }
 
-    @APIResponseSchema(String.class)
     @GET
     @Produces(MediaType.TEXT_PLAIN)
     @Path("/event-dump")
-    public Response createEventDump() {
-        return Response.ok(workspace.createEventDump(eventCache.getCachedEvents())).build();
+    public RestResponse<String> createEventDump() {
+        return RestResponse.ok(workspace.createEventDump(eventCache.getCachedEvents()));
     }
 
-    @APIResponseSchema(List.class)
     @GET
     @Path("/event-dump/list")
-    public Response listEventDumps() {
-        return Response.ok(workspace.listEventDumps()).build();
+    public RestResponse<List<String>> listEventDumps() {
+        return RestResponse.ok(workspace.listEventDumps());
     }
 
     @POST

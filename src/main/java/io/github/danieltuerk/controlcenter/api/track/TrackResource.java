@@ -10,13 +10,20 @@ import io.github.danieltuerk.controlcenter.shared.track.model.Signal.FUNCTION;
 import io.github.danieltuerk.selectrix4java.device.DeviceAccessException;
 import io.smallrye.common.annotation.Blocking;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.*;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
 import lombok.extern.slf4j.Slf4j;
-import org.eclipse.microprofile.openapi.annotations.responses.APIResponseSchema;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.Collection;
 
@@ -43,13 +50,12 @@ public class TrackResource {
 
     @GET
     @Path("/{id}")
-    @APIResponseSchema(AbstractTrackPart.class)
-    public Response loadTrackPart(@PathParam("id") Long trackPartId) {
+    public RestResponse<AbstractTrackPart> loadTrackPart(@PathParam("id") Long trackPartId) {
         var $trackPart = trackProvider.getTrackPart(trackPartId);
         if ($trackPart.isEmpty()) {
-            return Response.status(Status.NOT_FOUND).build();
+            return RestResponse.notFound();
         }
-        return Response.ok($trackPart.get()).build();
+        return RestResponse.ok($trackPart.get());
     }
 
     @POST

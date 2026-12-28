@@ -676,6 +676,7 @@ components:
         ttlInMs:
           format: int64
           type: integer
+          readOnly: true
         stationInfo:
           $ref: "#/components/schemas/StationInfo"
         sourceStationName:
@@ -689,6 +690,7 @@ components:
         ttlInMs:
           format: int64
           type: integer
+          readOnly: true
         stationInfo:
           $ref: "#/components/schemas/StationInfo"
         target:
@@ -1204,7 +1206,8 @@ paths:
             application/json:
               schema:
                 type: array
-                items: {}
+                items:
+                  type: string
       summary: List Playbacks
       tags:
       - Bus Resource
@@ -1713,7 +1716,8 @@ paths:
             application/json:
               schema:
                 type: array
-                items: {}
+                items:
+                  type: string
       summary: List Bus Dumps
       tags:
       - Dev Tool Resource
@@ -1758,7 +1762,8 @@ paths:
             application/json:
               schema:
                 type: array
-                items: {}
+                items:
+                  type: string
       summary: List Event Dumps
       tags:
       - Dev Tool Resource
@@ -2837,4 +2842,4 @@ paths:
       operationId: docsGet
 info:
   title: controlcenter API
-  version: 0.5-SNAPSHOT
+  version: 0.6-SNAPSHOT

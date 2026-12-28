@@ -7,13 +7,16 @@ import io.github.danieltuerk.selectrix4java.device.DeviceAccessException;
 import io.github.danieltuerk.selectrix4java.device.Programmer;
 import io.github.danieltuerk.selectrix4java.device.ProgrammerException;
 import io.github.danieltuerk.selectrix4java.device.Sx1Programmer;
+import jakarta.ws.rs.WebApplicationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import java.time.Duration;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -40,7 +43,7 @@ class TrainProgrammerResourceErrorTest {
     void rejectedLeaveIsReported() throws DeviceAccessException {
         doThrow(new ProgrammerException("rejected")).when(programmer).leaveMode();
 
-        assertEquals(502, resource.leaveMode().getStatus());
+        assertBadGateway(resource::leaveMode);
     }
 
     @Test
@@ -49,6 +52,11 @@ class TrainProgrammerResourceErrorTest {
         when(sx1.read()).thenThrow(new ProgrammerException("rejected"));
         when(programmer.sx1()).thenReturn(sx1);
 
-        assertEquals(502, resource.getById(ProgrammerFormat.SX1).getStatus());
+        assertBadGateway(() -> resource.getById(ProgrammerFormat.SX1));
+    }
+
+    private void assertBadGateway(Executable request) {
+        var error = assertThrows(WebApplicationException.class, request);
+        assertEquals(502, error.getResponse().getStatus());
     }
 }

@@ -6,11 +6,13 @@ import io.github.danieltuerk.controlcenter.service.constrution.ConstructionServi
 import io.github.danieltuerk.controlcenter.shared.constrution.Construction;
 import io.smallrye.common.annotation.Blocking;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.*;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
-import jakarta.ws.rs.core.Response.Status;
-import org.eclipse.microprofile.openapi.annotations.responses.APIResponseSchema;
+import org.jboss.resteasy.reactive.RestResponse;
 
 @Path("/api/current-construction")
 @Produces(MediaType.APPLICATION_JSON)
@@ -24,24 +26,22 @@ public class CurrentConstructionResource {
     ConstructionService constructionService;
 
     @POST
-    @APIResponseSchema(Construction.class)
-    public Response setCurrent(Long id) {
+    public RestResponse<Construction> setCurrent(Long id) {
         var byId = constructionManager.getById(id);
         if (byId.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return RestResponse.notFound();
         }
         constructionService.setCurrentConstruction(byId.get());
-        return Response.ok(byId.get()).build();
+        return RestResponse.ok(byId.get());
     }
 
     @GET
-    @APIResponseSchema(Construction.class)
-    public Response getCurrent() {
+    public RestResponse<Construction> getCurrent() {
         var currentConstruction = constructionService.getCurrentConstruction();
         if (currentConstruction.isEmpty()) {
-            return Response.status(Status.NOT_FOUND).build();
+            return RestResponse.notFound();
         }
-        return Response.ok(currentConstruction).build();
+        return RestResponse.ok(currentConstruction.get());
     }
 }
 

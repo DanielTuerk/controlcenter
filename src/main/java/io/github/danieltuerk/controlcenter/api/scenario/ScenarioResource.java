@@ -7,10 +7,18 @@ import io.github.danieltuerk.controlcenter.shared.scenario.Scenario;
 import io.github.danieltuerk.controlcenter.shared.scenario.ScenarioStatistic;
 import io.smallrye.common.annotation.Blocking;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.*;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponseSchema;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.List;
 
@@ -41,42 +49,37 @@ public class ScenarioResource {
 
     @GET
     @Path("/{id}")
-    @APIResponseSchema(Scenario.class)
-    public Response getById(@PathParam("id") Long id) {
+    public RestResponse<Scenario> getById(@PathParam("id") Long id) {
         final var scenario$ = scenarioManager.getScenarioById(id);
         if (scenario$.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return RestResponse.notFound();
         }
-        return Response.ok(scenario$.get()).build();
+        return RestResponse.ok(scenario$.get());
     }
 
     @GET
     @Path("/{id}/statistic")
-    @APIResponseSchema(ScenarioStatistic.class)
-    public Response scenarioStatistic(@PathParam("id") Long id) {
+    public RestResponse<ScenarioStatistic> scenarioStatistic(@PathParam("id") Long id) {
         final var statistic$ = scenarioStatisticManager.load(id);
         if (statistic$.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return RestResponse.notFound();
         }
-        return Response.ok(statistic$.get()).build();
+        return RestResponse.ok(statistic$.get());
     }
 
     @POST
     @APIResponseSchema(value = Scenario.class, responseCode = "201")
-    public Response create(Scenario scenario) {
-        return Response.status(Response.Status.CREATED)
-            .entity(scenarioManager.createScenario(scenario))
-            .build();
+    public RestResponse<Scenario> create(Scenario scenario) {
+        return RestResponse.status(RestResponse.Status.CREATED, scenarioManager.createScenario(scenario));
     }
 
     @PUT
     @Path("/{id}")
-    @APIResponseSchema(Scenario.class)
-    public Response update(@PathParam("id") Long id, Scenario updated) {
+    public RestResponse<Scenario> update(@PathParam("id") Long id, Scenario updated) {
         if (scenarioManager.notExistsById(id)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return RestResponse.notFound();
         }
-        return Response.ok(scenarioManager.updateScenario(id, updated)).build();
+        return RestResponse.ok(scenarioManager.updateScenario(id, updated));
     }
 
     @DELETE

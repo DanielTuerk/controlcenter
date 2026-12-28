@@ -16,7 +16,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
 import lombok.extern.slf4j.Slf4j;
-import org.eclipse.microprofile.openapi.annotations.responses.APIResponseSchema;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.List;
 
@@ -80,13 +80,12 @@ public class BusResource {
 
     @GET
     @Path("/bus-address-data")
-    @APIResponseSchema(Integer.class)
-    public Response busData(@QueryParam("bus") int bus, @QueryParam("address") int address) {
+    public RestResponse<Integer> busData(@QueryParam("bus") int bus, @QueryParam("address") int address) {
         try {
-            return Response.ok(busService.fetchBusData(bus, address)).build();
+            return RestResponse.ok(busService.fetchBusData(bus, address));
         } catch (DeviceAccessException e) {
             log.error("Failed to fetch bus data", e);
-            return Response.status(Status.UNAVAILABLE_FOR_LEGAL_REASONS).build();
+            return RestResponse.status(Status.UNAVAILABLE_FOR_LEGAL_REASONS);
         }
     }
 
@@ -142,11 +141,10 @@ public class BusResource {
         return Response.ok().build();
     }
 
-    @APIResponseSchema(List.class)
     @GET
     @Path("/playback/list")
-    public Response listPlaybacks() {
-        return Response.ok(busService.getRecords()).build();
+    public RestResponse<List<String>> listPlaybacks() {
+        return RestResponse.ok(busService.getRecords());
     }
 }
 

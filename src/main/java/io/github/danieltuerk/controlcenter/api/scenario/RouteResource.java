@@ -7,12 +7,20 @@ import io.github.danieltuerk.controlcenter.shared.scenario.Track;
 import io.github.danieltuerk.controlcenter.shared.scenario.TrackNotFoundException;
 import io.smallrye.common.annotation.Blocking;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.*;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponseSchema;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.List;
 
@@ -38,43 +46,38 @@ public class RouteResource {
 
     @GET
     @Path("/{id}")
-    @APIResponseSchema(Route.class)
-    public Response getById(@PathParam("id") Long id) {
+    public RestResponse<Route> getById(@PathParam("id") Long id) {
         var byId = routeManager.getRouteById(id);
         if (byId.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return RestResponse.notFound();
         }
-        return Response.ok(byId.get()).build();
+        return RestResponse.ok(byId.get());
     }
 
     @POST
     @Path("/build-track")
-    @APIResponseSchema(Track.class)
-    public Response buildTrack(Route route) {
+    public RestResponse<Track> buildTrack(Route route) {
         try {
-            return Response.ok(trackBuilder.build(route)).build();
+            return RestResponse.ok(trackBuilder.build(route));
         } catch (TrackNotFoundException e) {
             log.info("failed to build track: {}", e.getMessage());
-            return Response.status(Status.NOT_ACCEPTABLE).build();
+            return RestResponse.status(Status.NOT_ACCEPTABLE);
         }
     }
 
     @POST
     @APIResponseSchema(value = Route.class, responseCode = "201")
-    public Response create(Route route) {
-        return Response.status(Response.Status.CREATED)
-            .entity(routeManager.createRoute(route))
-            .build();
+    public RestResponse<Route> create(Route route) {
+        return RestResponse.status(RestResponse.Status.CREATED, routeManager.createRoute(route));
     }
 
     @PUT
     @Path("/{id}")
-    @APIResponseSchema(Route.class)
-    public Response update(@PathParam("id") Long id, Route updated) {
+    public RestResponse<Route> update(@PathParam("id") Long id, Route updated) {
         if (routeManager.notExistsById(id)) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return RestResponse.notFound();
         }
-        return Response.ok(routeManager.updateRoute(id, updated)).build();
+        return RestResponse.ok(routeManager.updateRoute(id, updated));
     }
 
     @DELETE

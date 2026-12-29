@@ -4,8 +4,8 @@ import {StraightBuilder} from "./straight";
 
 export class SignalBuilder extends StraightBuilder<Signal> {
 
-  override doBuild(signalTrackPart: Signal, baseX: number, baseY: number, event: SignalFunctionStateEvent | null = null): Element {
-    let straight = super.doBuild(signalTrackPart, baseX, baseY, event);
+  override doBuild(signalTrackPart: Signal, x: number, y: number, event: SignalFunctionStateEvent | null = null): Element {
+    let straight = super.doBuild(signalTrackPart, x, y, event);
 
     const group = this.createElement('g');
     group.appendChild(straight);
@@ -14,12 +14,11 @@ export class SignalBuilder extends StraightBuilder<Signal> {
 
     group.appendChild(signalGroup);
 
-    const cx = baseX + AbstractTrackComponentBuilder.TILE / 2;
-    const cy = baseY + AbstractTrackComponentBuilder.BASE_HEIGHT / 2;
+    const cx = x + AbstractTrackComponentBuilder.TILE / 2;
+    const cy = y + AbstractTrackComponentBuilder.TILE / 2;
 
-    const hitSize = AbstractTrackComponentBuilder.TILE - 6;
-    let plate = this.baseRect(cx - hitSize / 2, cy - hitSize / 2, hitSize, hitSize, 'gray', null);
-    signalGroup.appendChild(plate);
+    const headSize = AbstractTrackComponentBuilder.TILE - 6;
+    signalGroup.appendChild(this.rect(cx - headSize / 2, cy - headSize / 2, headSize, headSize, 5, 'tv-signal-head'));
 
     const lights: SVGElement[] = (() => {
       const pixelShift = 4.5;
@@ -174,29 +173,36 @@ export class SignalBuilder extends StraightBuilder<Signal> {
   }
 
   private yellow(cx: number, cy: number, isOn: boolean = false) {
-    return this.light(cx, cy, '#f8ef11', '#676608', isOn);
+    return this.light(cx, cy, 'tv-yellow', isOn);
   }
 
   private green(cx: number, cy: number, isOn: boolean = false) {
-    return this.light(cx, cy, '#86ff38', '#224717', isOn);
+    return this.light(cx, cy, 'tv-green', isOn);
   }
 
   private red(cx: number, cy: number, isOn: boolean = false) {
-    return this.light(cx, cy, '#ff0012', 'rgba(97,3,19,0.56)', isOn);
+    return this.light(cx, cy, 'tv-red', isOn);
   }
 
   private white(cx: number, cy: number, isOn: boolean = false) {
-    return this.light(cx, cy, '#ffffff', '#7c7878', isOn);
+    return this.light(cx, cy, 'tv-white', isOn);
   }
 
-  private light(cx: number, cy: number, onColor: string, offColor: string, isOn: boolean) {
+  private light(cx: number, cy: number, colorClass: string, isOn: boolean) {
+    const group = this.createElement('g');
+    if (isOn) {
+      group.appendChild(this.circle(cx, cy, 5.3, `tv-glow ${colorClass}`));
+    }
+    group.appendChild(this.circle(cx, cy, 4, `tv-lamp ${colorClass}${isOn ? ' tv-on' : ''}`));
+    return group;
+  }
+
+  private circle(cx: number, cy: number, radius: number, cssClass: string) {
     const circle = this.createElement('circle');
     circle.setAttribute('cx', String(cx));
     circle.setAttribute('cy', String(cy));
-    circle.setAttribute('r', String(4));
-    circle.setAttribute('fill', isOn ? onColor : offColor);
-    circle.setAttribute('stroke', 'black');
-    circle.setAttribute('stroke-width', '0.5');
+    circle.setAttribute('r', String(radius));
+    circle.setAttribute('class', cssClass);
     return circle;
   }
 

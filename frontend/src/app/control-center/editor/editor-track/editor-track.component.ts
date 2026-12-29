@@ -201,7 +201,8 @@ export class EditorTrackComponent implements OnDestroy {
   protected mouseOverTrackViewer($event: MouseEvent) {
     this.moveAction.mouseOverTrackViewer($event,
       this.trackViewerEl.container.nativeElement.getBoundingClientRect().top,
-      this.trackViewerEl.container.nativeElement.getBoundingClientRect().left);
+      this.trackViewerEl.container.nativeElement.getBoundingClientRect().left,
+      this.trackViewerEl.zoom());
   }
 
   protected onTrackViewerClicked() {

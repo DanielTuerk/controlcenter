@@ -4,18 +4,19 @@ import {StraightBuilder} from "./straight";
 
 export class UncouplerBuilder extends StraightBuilder<Uncoupler> {
 
-  override doBuild(trackPart: Uncoupler, baseX: number, baseY: number, event: TrackPartStateEvent | null = null): Element {
+  override doBuild(trackPart: Uncoupler, x: number, y: number, event: TrackPartStateEvent | null = null): Element {
     const group = this.createElement('g');
-    group.appendChild(super.doBuild(trackPart, baseX, baseY, event));
+    group.appendChild(super.doBuild(trackPart, x, y, event));
 
-    const isOn = event !== null && event.state;
-    const height = isOn ? AbstractTrackComponentBuilder.TILE / 1.5 : AbstractTrackComponentBuilder.TILE / 2;
-    const width = AbstractTrackComponentBuilder.TILE / 2;
-    const color = isOn ? 'blue' : 'gray';
-
-    const cx = baseX + AbstractTrackComponentBuilder.TILE / 2;
-    const cy = baseY + AbstractTrackComponentBuilder.BASE_HEIGHT / 2;
-    group.appendChild(this.baseRect(cx - width / 2, cy - height / 2, width, height, color, null));
+    const cssClass = event !== null && event.state ? 'tv-uncoupler tv-on' : 'tv-uncoupler';
+    const bars = this.createElement('g');
+    bars.appendChild(this.rect(x + 6, y + 6, 14, 3, 1.5, cssClass));
+    bars.appendChild(this.rect(x + 6, y + 17, 14, 3, 1.5, cssClass));
+    if (trackPart.direction === 'VERTICAL') {
+      const half = AbstractTrackComponentBuilder.TILE / 2;
+      bars.setAttribute('transform', `rotate(90 ${x + half} ${y + half})`);
+    }
+    group.appendChild(bars);
 
     return group;
   }

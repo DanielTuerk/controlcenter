@@ -1,37 +1,29 @@
 import {Curve, TrackPartStateEvent} from "../../../../../../shared/openapi-gen";
-import {AbstractTrackComponentBuilder} from "../abstract-track-component-builder";
+import {AbstractTrackComponentBuilder, Port} from "../abstract-track-component-builder";
 
 export class CurveBuilder extends AbstractTrackComponentBuilder<Curve, TrackPartStateEvent, TrackPartStateEvent> {
   override update(trackPart: Curve, event: TrackPartStateEvent): void {
     throw new Error("Method not implemented.");
   }
 
-  doBuild(trackPart: Curve, baseX: number, baseY: number, event: TrackPartStateEvent | null = null): Element {
-    const cx = baseX + AbstractTrackComponentBuilder.TILE / 2;
-    const cy = baseY + AbstractTrackComponentBuilder.BASE_HEIGHT / 2;
-    let degree;
+  doBuild(trackPart: Curve, x: number, y: number, event: TrackPartStateEvent | null = null): Element {
+    const [from, to] = this.ports(trackPart);
+    return this.trackPath(x, y, from, to);
+  }
+
+  private ports(trackPart: Curve): [Port, Port] {
     switch (trackPart.direction) {
       case 'BOTTOM_RIGHT':
-        degree = 270;
-        break;
+        return ['S', 'E'];
       case 'BOTTOM_LEFT':
-        degree = 0;
-        break;
+        return ['W', 'S'];
       case 'TOP_LEFT':
-        degree = 90;
-        break;
+        return ['N', 'W'];
       case 'TOP_RIGHT':
-        degree = 180;
-        break;
+        return ['N', 'E'];
+      default:
+        throw Error(`invalid direction value: ${trackPart.direction}`);
     }
-
-    const rect = this.createElement('path');
-    rect.setAttribute('d', `M ${baseX} ${cy} L ${cx} ${cy} L ${cx} ${cy + AbstractTrackComponentBuilder.TILE / 2}`);
-    rect.setAttribute('stroke', `${AbstractTrackComponentBuilder.BASE_COLOR}`);
-    rect.setAttribute('stroke-width', `${AbstractTrackComponentBuilder.BASE_HEIGHT}`);
-    rect.setAttribute('fill', 'none');
-    rect.setAttribute('transform', `rotate(${degree} ${cx} ${cy})`);
-    return rect;
   }
 
 }

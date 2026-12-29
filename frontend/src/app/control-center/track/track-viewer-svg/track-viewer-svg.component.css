@@ -1,13 +1,30 @@
-.boundary {
-  background-size: 26px 26px;
-  background-image: linear-gradient(to right, grey 1px, transparent 1px), linear-gradient(to bottom, grey 1px, transparent 1px);
-  background-attachment: local;
+:host {
+  display: block;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
 }
+
+.scroller {
+  height: 100%;
+  overflow: auto;
+  /* a stable width, otherwise fitting the width and showing the scrollbar could alternate */
+  scrollbar-gutter: stable;
+}
+
+.zoom-controls {
+  position: absolute;
+  top: 8px;
+  right: 24px;
+  display: flex;
+  gap: 8px;
+}
+
 .full-svg {
   width: 100%;
   /*to avoid overlap which will show the scrollbar*/
   height: 99%;
-  background-color: darkslategray;
+  background-color: var(--tv-background);
 }
 
 .connection-overlay{

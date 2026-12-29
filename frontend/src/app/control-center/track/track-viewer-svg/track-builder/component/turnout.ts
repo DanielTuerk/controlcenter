@@ -1,4 +1,4 @@
-import {AbstractTrackComponentBuilder} from "../abstract-track-component-builder";
+import {AbstractTrackComponentBuilder, Port} from "../abstract-track-component-builder";
 import {DIRECTION2, PRESENTATION, TrackPartStateEvent, Turnout} from "../../../../../../shared/openapi-gen";
 
 export class TurnoutBuilder extends AbstractTrackComponentBuilder<Turnout, TrackPartStateEvent, TrackPartStateEvent> {
@@ -7,43 +7,28 @@ export class TurnoutBuilder extends AbstractTrackComponentBuilder<Turnout, Track
     throw new Error("Method not implemented.");
   }
 
-  doBuild(trackPart: Turnout, baseX: number, baseY: number, event: TrackPartStateEvent | null = null): Element {
-    const cx = baseX + AbstractTrackComponentBuilder.TILE / 2;
-    const cy = baseY + AbstractTrackComponentBuilder.BASE_HEIGHT / 2;
-
+  doBuild(trackPart: Turnout, x: number, y: number, event: TrackPartStateEvent | null = null): Element {
     const isLeft = trackPart.currentDirection === DIRECTION2.Left;
+    const quarterTurns = this.calcDegreeValue(trackPart, isLeft) / 90;
 
-    const straightRectPoints = `
-  ${baseX},${baseY}
-  ${baseX + AbstractTrackComponentBuilder.TILE},${baseY}
-  ${baseX + AbstractTrackComponentBuilder.TILE},${baseY + AbstractTrackComponentBuilder.BASE_HEIGHT}
-  ${baseX},${baseY + AbstractTrackComponentBuilder.BASE_HEIGHT}`;
+    // ports of the not rotated turnout: the toe is where both branches start
+    const toe = this.rotate(isLeft ? 'E' : 'W', quarterTurns);
+    const straight = this.rotate(isLeft ? 'W' : 'E', quarterTurns);
+    const diverging = this.rotate('S', quarterTurns);
 
-    const turnTrapPoints = isLeft ?
-      `
-   ${baseX + AbstractTrackComponentBuilder.TILE},${baseY}
-  ${baseX + AbstractTrackComponentBuilder.BASE_HEIGHT},${baseY + AbstractTrackComponentBuilder.BASE_HEIGHT * 2}
-  ${baseX + AbstractTrackComponentBuilder.TILE / 2 + AbstractTrackComponentBuilder.BASE_HEIGHT / 2}, ${baseY + AbstractTrackComponentBuilder.BASE_HEIGHT * 2}
-  ${baseX + AbstractTrackComponentBuilder.TILE},${baseY + AbstractTrackComponentBuilder.BASE_HEIGHT}
-  ` : `
-  ${baseX},${baseY}
-  ${baseX + AbstractTrackComponentBuilder.TILE / 2 + AbstractTrackComponentBuilder.BASE_HEIGHT / 2}, ${baseY + AbstractTrackComponentBuilder.BASE_HEIGHT * 2}
-  ${baseX + AbstractTrackComponentBuilder.BASE_HEIGHT},${baseY + AbstractTrackComponentBuilder.BASE_HEIGHT * 2}
-  ${baseX},${baseY + AbstractTrackComponentBuilder.BASE_HEIGHT}
-  `;
+    const isDiverging = event !== null && event.state;
+    const active = isDiverging ? diverging : straight;
+    const inactive = isDiverging ? straight : diverging;
 
-    const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-
-    let transform = `rotate(${this.calcDegreeValue(trackPart, isLeft)} ${cx} ${cy})`;
-
-    if (event !== null && event.state) {
-      group.appendChild(this.basePolygon(straightRectPoints, 'grey', transform));
-      group.appendChild(this.basePolygon(turnTrapPoints, 'white', transform));
-    } else {
-      group.appendChild(this.basePolygon(turnTrapPoints, 'grey', transform));
-      group.appendChild(this.basePolygon(straightRectPoints, 'white', transform));
-    }
+    const group = this.createElement('g');
+    group.appendChild(this.trackPath(x, y, toe, inactive, 'tv-track tv-inactive'));
+    group.appendChild(this.trackPath(x, y, toe, active));
     return group;
+  }
+
+  private rotate(port: Port, quarterTurns: number): Port {
+    const clockwise: Port[] = ['N', 'E', 'S', 'W'];
+    return clockwise[(clockwise.indexOf(port) + quarterTurns) % clockwise.length];
   }
 
   private calcDegreeValue(trackPart: Turnout, isLeft: boolean) {
@@ -59,24 +44,6 @@ export class TurnoutBuilder extends AbstractTrackComponentBuilder<Turnout, Track
       default:
         throw Error(`invalid presentation value: ${trackPart.currentPresentation}`);
     }
-  }
-
-  private basePolygon(
-    points: string,
-    fill: string,
-    transform?: string,
-    stroke: string = 'black',
-    strokeWidth: string = '0'
-  ): Element {
-    const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-    polygon.setAttribute('points', points);
-    polygon.setAttribute('fill', fill);
-    polygon.setAttribute('stroke', stroke);
-    polygon.setAttribute('stroke-width', strokeWidth);
-    if (transform) {
-      polygon.setAttribute('transform', transform);
-    }
-    return polygon;
   }
 
 }

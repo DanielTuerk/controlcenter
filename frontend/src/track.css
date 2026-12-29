@@ -1,0 +1,102 @@
+/*
+ * Look of the track plan (viewer, editor, route editor).
+ * Global, because the SVG elements are created by the track builders and don't get Angular's style encapsulation.
+ */
+:root {
+  --tv-background: #18191c;
+  --tv-grid: #34363c;
+  --tv-track: #c3c9d4;
+  --tv-track-inactive: #4a4e57;
+  --tv-moving: #ff4d55;
+  --tv-head: #0d0e10;
+  --tv-head-border: #5a5e68;
+  --tv-lamp-off: #3a3d44;
+  --tv-lamp-red: #ff4d55;
+  --tv-lamp-green: #4cd97b;
+  --tv-lamp-yellow: #ffd23f;
+  --tv-lamp-white: #ffffff;
+  --tv-block-unknown: #282a2f;
+  --tv-block-unknown-border: #5a5e68;
+  --tv-block-free: #202a27;
+  --tv-block-free-border: #3f7a5a;
+  --tv-block-occupied: #7a2630;
+  --tv-block-occupied-border: #ff6b73;
+  --tv-block-text: #ffffff;
+  --tv-uncoupler: #5a5e68;
+  --tv-uncoupler-on: #4a9eff;
+}
+
+.tv-track {
+  fill: none;
+  stroke: var(--tv-track);
+  stroke-width: 5;
+}
+
+/* inactive branch of a turnout, its first part is left out to separate it from the active one */
+.tv-track.tv-inactive {
+  stroke: var(--tv-track-inactive);
+  stroke-dasharray: 0 45 55;
+}
+
+.tv-signal-head {
+  fill: var(--tv-head);
+  stroke: var(--tv-head-border);
+  stroke-width: 0.7;
+}
+
+.tv-lamp { fill: var(--tv-lamp-off); }
+.tv-lamp.tv-red.tv-on, .tv-glow.tv-red { fill: var(--tv-lamp-red); }
+.tv-lamp.tv-green.tv-on, .tv-glow.tv-green { fill: var(--tv-lamp-green); }
+.tv-lamp.tv-yellow.tv-on, .tv-glow.tv-yellow { fill: var(--tv-lamp-yellow); }
+.tv-lamp.tv-white.tv-on, .tv-glow.tv-white { fill: var(--tv-lamp-white); }
+.tv-glow { opacity: 0.28; }
+
+/* grey as long as it's unknown whether the block is free or occupied */
+.tv-block {
+  fill: var(--tv-block-unknown);
+  stroke: var(--tv-block-unknown-border);
+  stroke-width: 1.2;
+}
+
+.tv-block.tv-free {
+  fill: var(--tv-block-free);
+  stroke: var(--tv-block-free-border);
+}
+
+.tv-block.tv-occupied {
+  fill: var(--tv-block-occupied);
+  stroke: var(--tv-block-occupied-border);
+}
+
+/* without rail voltage the feedback modules detect nothing, so a reported state says nothing */
+.tv-no-voltage .tv-block {
+  fill: var(--tv-block-unknown);
+  stroke: var(--tv-block-unknown-border);
+}
+
+.tv-block-text {
+  fill: var(--tv-block-text);
+  font-size: 10px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.tv-block-direction {
+  fill: none;
+  stroke: var(--tv-block-text);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tv-uncoupler { fill: var(--tv-uncoupler); }
+.tv-uncoupler.tv-on { fill: var(--tv-uncoupler-on); }
+
+/* track part which is moved in the editor */
+.tv-moving .tv-track,
+.tv-moving .tv-signal-head,
+.tv-moving .tv-block {
+  stroke: var(--tv-moving);
+}
+
+.tv-grid-dot { fill: var(--tv-grid); }

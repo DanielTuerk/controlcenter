@@ -47,9 +47,7 @@ export class MoveAction {
     y:${$event.trackPart.gridPosition?.y}`, $event);
     this.movement = new Movement($event);
 
-    // TODO nur den container
-    $event.svgElement.setAttribute('stroke', 'red');
-    $event.svgElement.setAttribute('stroke-width', '4');
+    $event.svgElement.classList.add('tv-moving');
 
     // parse last movements of trackpart in the session, because not already updated grid position
     let existingTransform = $event.svgElement.getAttribute('transform');
@@ -64,13 +62,12 @@ export class MoveAction {
   stopMovement() {
     if (this.movement) {
       console.log('stop movement');
-      this.movement.trackElementToMove!.svgElement.removeAttribute('stroke');
-      this.movement.trackElementToMove!.svgElement.removeAttribute('stroke-width');
+      this.movement.trackElementToMove!.svgElement.classList.remove('tv-moving');
       this.movement = null;
     }
   }
 
-  mouseOverTrackViewer($event: MouseEvent, offsetTop: number, offsetLeft: number) {
+  mouseOverTrackViewer($event: MouseEvent, offsetTop: number, offsetLeft: number, zoom: number) {
     if (this.movement != null) {
       const now = performance.now();
       if (now - this.lastUpdate < 16) { // ca. 60 FPS
@@ -78,7 +75,7 @@ export class MoveAction {
       }
       this.lastUpdate = now;
 
-      this.movement.pending = new Point($event.clientX - offsetLeft, $event.clientY - offsetTop);
+      this.movement.pending = new Point(($event.clientX - offsetLeft) / zoom, ($event.clientY - offsetTop) / zoom);
 
       if (!this.rafId) {
         this.rafId = requestAnimationFrame(() => this.updatePosition());

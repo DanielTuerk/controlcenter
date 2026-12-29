@@ -36,6 +36,11 @@ public class ConfigService {
      * Delay to wait to finish the {@link Route} for a stopped {@link Train} at {@link Route} end.
      */
     private static final String FINISH_ROUTE_DELAY_SECONDS = "FINISH_ROUTE_DELAY_SECONDS";
+    /**
+     * Time the end block of a {@link Route} must stay occupied before the {@link Train} is stopped, to ignore short
+     * signals of a train entering the block. Must be longer than the release delay of the occupancy detector.
+     */
+    private static final String END_BLOCK_DEBOUNCE_IN_MILLIS = "END_BLOCK_DEBOUNCE_IN_MILLIS";
     private static final String DEFAULT_START_DRIVING_LEVEL = "DEFAULT_START_DRIVING_LEVEL";
     private static final String WAIT_FOR_FREE_TACK_TIMEOUT_IN_MINUTES = "WAIT_FOR_FREE_TACK_TIMEOUT_IN_MINUTES";
     /**
@@ -107,6 +112,10 @@ public class ConfigService {
 
     public long getFinishRouteDelaySeconds() {
         return Long.parseLong(loadValue(FINISH_ROUTE_DELAY_SECONDS));
+    }
+
+    public long getEndBlockDebounceInMillis() {
+        return Long.parseLong(loadValue(END_BLOCK_DEBOUNCE_IN_MILLIS));
     }
 
     public long getWaitForFreeTackTimeoutInMinutes() {

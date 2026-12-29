@@ -343,53 +343,57 @@ public class RouteSequenceExecution {
                     log.info("wait for end of route '{}' ({}) by end block: {} ({})",
                             route.getName(), route.getId(), endBlock.getName(), endBlock.getBlockFunction());
 
-                    return Uni.createFrom().emitter(emitter -> {
-                        try {
-                            final var blockModule = SelectrixHelper.getBlockModule(connectedDevice(),
-                                    new BusAddressIdentifier(endBlock.getBlockFunction())
-                            );
+                    return Uni.createFrom().item(configService::getEndBlockDebounceInMillis)
+                            .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
+                            .map(millis -> Duration.ofMillis(Math.max(0, millis)))
+                            .chain(endBlockDebounce -> Uni.createFrom().emitter(emitter -> {
+                            try {
+                                final var blockModule = SelectrixHelper.getBlockModule(connectedDevice(),
+                                        new BusAddressIdentifier(endBlock.getBlockFunction())
+                                );
 
-                            final RouteEndBlockListener listener = new RouteEndBlockListener(route) {
-                                @Override
-                                protected void trainEnterRouteEnd() {
-                                    log.debug("train entered route end ({}): {}", endBlock.getBlockFunction(), routeExecution.train());
+                                final RouteEndBlockListener listener = new RouteEndBlockListener(route, endBlockDebounce) {
+                                    @Override
+                                    protected void trainEnterRouteEnd() {
+                                        log.debug("train entered route end ({}): {}", endBlock.getBlockFunction(), routeExecution.train());
 
-                                    var shouldStopTrain = routeExecution.nextRouteSequence()
-                                            .map(next -> !routeReservationCoordinator.isAlreadyReserved(next))
-                                            .orElse(true);
-                                    if (shouldStopTrain) {
-                                        stopTrain(routeExecution.train())
-                                                .subscribe().with(
-                                                        unused -> {
-                                                            emitter.complete(null);
-                                                            log.debug("train stopped after route end: {}", routeExecution.train());
-                                                        },
-                                                        failure -> {
-                                                            log.error("failed to stop train after route end: {}", routeExecution.train(), failure);
-                                                            emitter.fail(failure);
-                                                        }
-                                                );
-                                    } else {
-                                        emitter.complete(null);
+                                        var shouldStopTrain = routeExecution.nextRouteSequence()
+                                                .map(next -> !routeReservationCoordinator.isAlreadyReserved(next))
+                                                .orElse(true);
+                                        if (shouldStopTrain) {
+                                            stopTrain(routeExecution.train())
+                                                    .subscribe().with(
+                                                            unused -> {
+                                                                emitter.complete(null);
+                                                                log.debug("train stopped after route end: {}", routeExecution.train());
+                                                            },
+                                                            failure -> {
+                                                                log.error("failed to stop train after route end: {}", routeExecution.train(), failure);
+                                                                emitter.fail(failure);
+                                                            }
+                                                    );
+                                        } else {
+                                            emitter.complete(null);
+                                        }
                                     }
-                                }
-                            };
+                                };
 
-                            blockModule.addBlockListener(listener);
+                                blockModule.addBlockListener(listener);
 
-                            emitter.onTermination(() -> {
-                                log.debug("on termination start cleanup for route: {} ({}, routeSequenceId: {})",
-                                        routeExecution.routeSequence().getRoute().getName(),
-                                        routeExecution.routeSequence().getRoute().getId(),
-                                        routeExecution.routeSequence().getId());
-                                blockModule.removeBlockListener(listener);
-                            });
+                                emitter.onTermination(() -> {
+                                    log.debug("on termination start cleanup for route: {} ({}, routeSequenceId: {})",
+                                            routeExecution.routeSequence().getRoute().getName(),
+                                            routeExecution.routeSequence().getRoute().getId(),
+                                            routeExecution.routeSequence().getId());
+                                    blockModule.removeBlockListener(listener);
+                                    listener.cancel();
+                                });
 
-                        } catch (DeviceAccessException e) {
-                            log.error("device access failed", e);
-                            emitter.fail(e);
-                        }
-                    });
+                            } catch (DeviceAccessException e) {
+                                log.error("device access failed", e);
+                                emitter.fail(e);
+                            }
+                        }));
 
                 });
     }

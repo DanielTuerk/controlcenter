@@ -29,6 +29,15 @@
 
     <mat-list-item>
       <app-config-input
+        [configKey]="END_BLOCK_DEBOUNCE_IN_MILLIS"
+        label="Time in milliseconds the end block must stay occupied to stop the train"
+        hint="Ignores short occupied signals of a train entering the block. Must be longer than the release delay of the occupancy detector."
+        type="number">
+      </app-config-input>
+    </mat-list-item>
+
+    <mat-list-item>
+      <app-config-input
         [configKey]="DEFAULT_START_DRIVING_LEVEL"
         label="Default driving level of train by starting a route"
         type="number">

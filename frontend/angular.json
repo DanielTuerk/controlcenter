@@ -28,7 +28,8 @@
             ],
             "styles": [
               "src/styles.scss",
-              "src/track.css"
+              "src/track.css",
+              "src/app/control-center/viewer/control/viewer-control.css"
             ],
             "scripts": [],
             "allowedCommonJsDependencies": [

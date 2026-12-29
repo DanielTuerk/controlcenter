@@ -1,16 +1,13 @@
 import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
-import {MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle} from "@angular/material/expansion";
-import {NgClass} from "@angular/common";
+import {MatExpansionPanel, MatExpansionPanelHeader} from "@angular/material/expansion";
+import {TitleCasePipe} from "@angular/common";
 import {ScenarioService} from "../../../../shared/scenario.service";
 import {ROUTERUNSTATE, RUNSTATE, Scenario} from "../../../../../shared/openapi-gen";
 import {MatIcon} from "@angular/material/icon";
-import {MatMiniFabButton} from "@angular/material/button";
 import {DeviceService} from "../../../../shared/device.service";
 import {ScenarioSubscription} from "../../../../shared/websocket/scenario.subscription";
 import {CronExpressionParser} from "cron-parser";
 import {SnackBar} from "../../../common/snack-bar.component";
-import {RouteRunStateIconComponent} from "../../../common/route-run-state-icon";
-import {ScenarioRunStateIconComponent} from "../../../common/scenario-run-state-icon";
 
 export class RouteData {
   id: number;
@@ -49,16 +46,11 @@ export class ScenarioData {
   imports: [
     MatExpansionPanel,
     MatExpansionPanelHeader,
-    MatExpansionPanelTitle,
     MatIcon,
-    MatMiniFabButton,
-    NgClass,
-    RouteRunStateIconComponent,
-    ScenarioRunStateIconComponent
+    TitleCasePipe
   ],
   templateUrl: './scenario.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './scenario.component.css'
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class ScenarioComponent {
   private static readonly EMPTY_TIME_TEXT = '--:--';

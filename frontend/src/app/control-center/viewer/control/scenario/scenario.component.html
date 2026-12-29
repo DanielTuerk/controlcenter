@@ -1,69 +1,64 @@
-<div class="control-group">
-  <button matMiniFab (click)="scheduleAllScenarios()"
-    [disabled]="!isConnected()">
+<div class="vc-tiles vc-toolbar">
+  <button type="button" class="vc-tile" [disabled]="!isConnected()" (click)="scheduleAllScenarios()">
     <mat-icon>schedule_send</mat-icon>
+    <small>Schedule all</small>
   </button>
-  <button matMiniFab (click)="unscheduleAllScenarios()"
-          [disabled]="!isConnected()">
+  <button type="button" class="vc-tile" [disabled]="!isConnected()" (click)="unscheduleAllScenarios()">
     <mat-icon>cancel_schedule_send</mat-icon>
+    <small>Unschedule all</small>
   </button>
-  <button matMiniFab (click)="stopAllScenarios()"
-    [disabled]="!isConnected()">
+  <button type="button" class="vc-tile vc-danger" [disabled]="!isConnected()" (click)="stopAllScenarios()">
     <mat-icon>stop</mat-icon>
+    <small>Stop all</small>
   </button>
 </div>
 
-@for (scenario of scenarios(); track scenario.scenarioId) {
-  <mat-expansion-panel class="viewer-control-pane-item">
-    <mat-expansion-panel-header  [ngClass]="'run-state-' + (scenario.runState ?? '')">
-      <mat-panel-title class="panel-title">
-        <div class="title-top">
-          <span class="scenario-name">{{ scenario.name }}</span>
-        </div>
-        <div class="title-bottom">
-          <app-scenario-run-state-icon [runState]="scenario.runState"/>
-          <span>
-            <mat-icon style="display: contents;font-size: medium">departure_board</mat-icon>
+<div class="vc-list">
+  @for (scenario of scenarios(); track scenario.scenarioId) {
+    <mat-expansion-panel [class]="'vc-card vc-state-' + (scenario.runState ?? 'NONE')" hideToggle>
+      <mat-expansion-panel-header>
+        <div class="vc-row">
+          <span class="vc-name">{{ scenario.name }}</span>
+          <span class="vc-muted">
+            <mat-icon class="vc-icon-small">departure_board</mat-icon>
             {{ scenario.scheduledExecutionTimeAsText }}
           </span>
         </div>
-      </mat-panel-title>
-    </mat-expansion-panel-header>
-    <div class="control-group">
-      <button matMiniFab (click)="scheduleScenario(scenario)"
-        [disabled]="!canBeScheduled(scenario.scenarioId)">
-        <mat-icon>schedule_send</mat-icon>
-      </button>
-      <button matMiniFab (click)="unscheduleScenario(scenario)"
-              [disabled]="!canBeUnscheduled(scenario.scenarioId)">
-        <mat-icon>cancel_schedule_send</mat-icon>
-      </button>
-      <button matMiniFab (click)="startScenario(scenario)"
-        [disabled]="!canBeStarted(scenario.scenarioId)">
-        <mat-icon>play_circle</mat-icon>
-      </button>
-      <button matMiniFab (click)="stopScenario(scenario)"
-        [disabled]="!canBeStopped(scenario.scenarioId)">
-        <mat-icon>stop</mat-icon>
-      </button>
-    </div>
-    <div class="route-container">
-      @for (route of scenario.routes; track route.name) {
-        <div
-          style="width: 90%;padding: 2px"
-          [ngClass]="'run-state-' + (route.runState ?? '')">
-          <div>
-            <app-route-run-state-icon [runState]="route.runState"/>
-            <span>{{ route.name }}</span>
-          </div>
-        @if (route.message?.trim()) {
-          <div>
-            {{ route.message }}
-          </div>
-        }
+        <span class="vc-pill">
+          {{ scenario.runState && scenario.runState !== 'NONE' ? (scenario.runState | titlecase) : 'Idle' }}
+        </span>
+      </mat-expansion-panel-header>
+
+      <div class="vc-tiles">
+        <button type="button" class="vc-tile" aria-label="Schedule" title="Schedule"
+                [disabled]="!canBeScheduled(scenario.scenarioId)" (click)="scheduleScenario(scenario)">
+          <mat-icon>schedule_send</mat-icon>
+        </button>
+        <button type="button" class="vc-tile" aria-label="Unschedule" title="Unschedule"
+                [disabled]="!canBeUnscheduled(scenario.scenarioId)" (click)="unscheduleScenario(scenario)">
+          <mat-icon>cancel_schedule_send</mat-icon>
+        </button>
+        <button type="button" class="vc-tile" aria-label="Start" title="Start"
+                [disabled]="!canBeStarted(scenario.scenarioId)" (click)="startScenario(scenario)">
+          <mat-icon>play_arrow</mat-icon>
+        </button>
+        <button type="button" class="vc-tile vc-danger" aria-label="Stop" title="Stop"
+                [disabled]="!canBeStopped(scenario.scenarioId)" (click)="stopScenario(scenario)">
+          <mat-icon>stop</mat-icon>
+        </button>
       </div>
-    }
-  </div>
-</mat-expansion-panel>
-}
-<br/>
+
+      <ol class="vc-routes">
+        @for (route of scenario.routes; track route.id) {
+          <li [class]="'vc-state-' + (route.runState ?? 'NONE')">
+            <div>{{ route.name }}</div>
+            <div class="vc-detail">{{ route.runState ? (route.runState | titlecase) : 'Not started' }}</div>
+            @if (route.message?.trim()) {
+              <div class="vc-detail">{{ route.message }}</div>
+            }
+          </li>
+        }
+      </ol>
+    </mat-expansion-panel>
+  }
+</div>

@@ -1,5 +1,8 @@
 :host {
   display: block;
+  /* dark scrollbars */
+  scrollbar-color: var(--tv-track-inactive) transparent;
+  color-scheme: dark;
   position: relative;
   min-width: 0;
   min-height: 0;

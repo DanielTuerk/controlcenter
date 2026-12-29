@@ -12,8 +12,7 @@ import {ScenarioComponent} from "./scenario/scenario.component";
     ScenarioComponent,
   ],
   templateUrl: './control.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './control.component.css'
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class ControlComponent {
 

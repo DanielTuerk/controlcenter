@@ -1,0 +1,359 @@
+/*
+ * Look of the control panel in the viewer (trains and scenarios).
+ * The one place for its styles: the components only use the classes of this file. It's global (see angular.json) to also
+ * style the Angular Material parts, everything is scoped to app-viewer-control.
+ */
+app-viewer-control {
+  --vc-card: #222428;
+  --vc-tile: #2d3035;
+  --vc-border: #34363c;
+  --vc-text: #dfe1e5;
+  --vc-muted: #9da0a5;
+  --vc-accent: #4a9eff;
+  --vc-accent-surface: #1d3a5f;
+  --vc-danger-surface: #4a2228;
+  --vc-danger-border: #8a3a42;
+  --vc-success: var(--tv-lamp-green);
+  --vc-warning: var(--tv-lamp-yellow);
+  --vc-error: var(--tv-lamp-red);
+
+  display: block;
+  /* dark scrollbars */
+  scrollbar-color: var(--tv-track-inactive) transparent;
+  color-scheme: dark;
+  width: 350px;
+  height: 100%;
+  overflow: hidden;
+  background: var(--tv-background);
+  color: var(--vc-text);
+
+  /* tabs as segmented control */
+  --mat-tab-divider-height: 0;
+  --mat-tab-active-indicator-height: 0;
+  --mat-tab-container-height: 36px;
+  --mat-tab-active-label-text-color: var(--vc-text);
+  --mat-tab-active-focus-label-text-color: var(--vc-text);
+  --mat-tab-active-hover-label-text-color: var(--vc-text);
+  --mat-tab-inactive-label-text-color: var(--vc-muted);
+}
+
+app-viewer-control .mat-mdc-tab-group {
+  height: 100%;
+}
+
+app-viewer-control .mat-mdc-tab-header {
+  flex-shrink: 0;
+  margin: 8px 12px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--vc-card);
+}
+
+app-viewer-control .mat-mdc-tab {
+  border: 1px solid transparent;
+  border-radius: 9px;
+}
+
+app-viewer-control .mat-mdc-tab.mdc-tab--active {
+  border-color: var(--vc-accent);
+  background: var(--vc-accent-surface);
+}
+
+app-viewer-control .mat-mdc-tab-body-wrapper {
+  flex: 1;
+  min-height: 0;
+}
+
+app-viewer-control .mat-mdc-tab-body-content {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* cards */
+app-viewer-control .vc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 6px 12px 12px;
+}
+
+app-viewer-control .vc-card {
+  --mat-expansion-container-background-color: var(--vc-card);
+  --mat-expansion-container-shape: 14px;
+  --mat-expansion-container-elevation-shadow: none;
+
+  flex-shrink: 0;
+  margin: 0;
+  border: 1px solid var(--vc-border);
+  border-radius: 14px;
+}
+
+app-viewer-control .vc-card.vc-moving { border-color: var(--tv-block-free-border); }
+
+app-viewer-control .vc-card .mat-expansion-panel-header {
+  height: auto;
+  padding: 12px 16px;
+}
+
+app-viewer-control .vc-card .mat-content {
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+app-viewer-control .vc-card .mat-expansion-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 12px 12px;
+}
+
+app-viewer-control .vc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+app-viewer-control .vc-name {
+  flex: 1;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+app-viewer-control .vc-muted {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--vc-muted);
+}
+
+app-viewer-control .vc-icon-small {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+
+/* train */
+app-viewer-control .vc-speed {
+  color: var(--vc-muted);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+app-viewer-control .vc-moving .vc-speed { color: var(--vc-success); }
+
+app-viewer-control .vc-chips {
+  flex-wrap: wrap;
+  min-height: 18px;
+}
+
+app-viewer-control .vc-chip {
+  display: flex;
+  align-items: center;
+  padding: 1px 7px;
+  border: 1px solid var(--vc-accent);
+  border-radius: 9px;
+  background: var(--vc-accent-surface);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+app-viewer-control .vc-speed-bar {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--vc-border);
+}
+
+app-viewer-control .vc-speed-bar > div {
+  height: 100%;
+  background: var(--vc-success);
+}
+
+app-viewer-control .mat-expanded .vc-speed-bar,
+app-viewer-control .mat-expansion-panel-header:not(.mat-expanded) .vc-edit {
+  display: none;
+}
+
+app-viewer-control .vc-edit {
+  display: flex;
+  padding: 4px;
+  color: var(--vc-muted);
+}
+
+app-viewer-control .vc-direction {
+  --mat-button-toggle-height: 40px;
+  --mat-button-toggle-shape: 11px;
+  --mat-button-toggle-background-color: var(--tv-background);
+  --mat-button-toggle-selected-state-background-color: var(--vc-accent-surface);
+  --mat-button-toggle-selected-state-text-color: var(--vc-text);
+  --mat-button-toggle-text-color: var(--vc-muted);
+  --mat-button-toggle-divider-color: var(--vc-border);
+}
+
+app-viewer-control .vc-direction .mat-button-toggle { flex: 1; }
+
+app-viewer-control .vc-slider {
+  --mat-slider-active-track-color: var(--vc-success);
+  --mat-slider-inactive-track-color: var(--tv-track-inactive);
+  --mat-slider-active-track-height: 8px;
+  --mat-slider-inactive-track-height: 8px;
+  --mat-slider-handle-color: var(--tv-track);
+  --mat-slider-hover-handle-color: var(--tv-track);
+  --mat-slider-focus-handle-color: var(--tv-track);
+  --mat-slider-handle-width: 28px;
+  --mat-slider-handle-height: 28px;
+
+  flex: 1;
+}
+
+/* buttons */
+app-viewer-control .vc-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+app-viewer-control .vc-toolbar {
+  grid-template-columns: repeat(3, 1fr);
+  padding: 4px 6px 6px 12px;
+}
+
+app-viewer-control .vc-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 4px;
+  border: 1px solid var(--vc-border);
+  border-radius: 10px;
+  background: var(--vc-tile);
+  color: var(--vc-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+app-viewer-control .vc-tile small {
+  color: var(--vc-muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+app-viewer-control .vc-tile.vc-on {
+  border-color: var(--vc-accent);
+  background: var(--vc-accent-surface);
+}
+
+app-viewer-control .vc-tile.vc-danger {
+  border-color: var(--vc-danger-border);
+  background: var(--vc-danger-surface);
+  color: var(--vc-error);
+}
+
+app-viewer-control .vc-tile.vc-stop { width: 56px; }
+
+app-viewer-control .vc-tile:focus-visible {
+  outline: 2px solid var(--vc-accent);
+}
+
+app-viewer-control .vc-tile:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* run states of scenarios and routes */
+app-viewer-control .vc-state-SCHEDULED,
+app-viewer-control .vc-state-PREPARED,
+app-viewer-control .vc-state-RESERVED,
+app-viewer-control .vc-state-PAUSED { --vc-state: var(--vc-warning); }
+
+app-viewer-control .vc-state-RUNNING,
+app-viewer-control .vc-state-FINISHED,
+app-viewer-control .vc-state-SUCCESS { --vc-state: var(--vc-success); }
+
+app-viewer-control .vc-state-FAILED,
+app-viewer-control .vc-state-CANCELED { --vc-state: var(--vc-error); }
+
+app-viewer-control .vc-card[class*="vc-state-"] { border-color: var(--vc-state, var(--vc-border)); }
+
+app-viewer-control .vc-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--vc-state, var(--vc-muted)) 16%, transparent);
+  color: var(--vc-state, var(--vc-muted));
+  font-size: 11px;
+  font-weight: 600;
+}
+
+app-viewer-control .vc-pill::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* routes of a scenario, drawn like a track with a stop per route */
+app-viewer-control .vc-routes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+app-viewer-control .vc-routes li {
+  position: relative;
+  padding: 0 0 14px 34px;
+  font-size: 13px;
+}
+
+app-viewer-control .vc-routes li:last-child { padding-bottom: 0; }
+
+app-viewer-control .vc-routes li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: -3px;
+  left: 12px;
+  width: 5px;
+  background: var(--vc-border);
+}
+
+app-viewer-control .vc-routes li.vc-state-FINISHED::after { background: var(--tv-track); }
+
+app-viewer-control .vc-routes li::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 1px;
+  left: 7px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--vc-state, #6b6f78);
+}
+
+/* the running route glows like a lamp, in the color of an active element */
+app-viewer-control .vc-routes li.vc-state-RUNNING::before {
+  background: var(--vc-accent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--vc-accent) 25%, transparent);
+}
+
+app-viewer-control .vc-routes .vc-detail {
+  color: var(--vc-muted);
+  font-size: 11px;
+}

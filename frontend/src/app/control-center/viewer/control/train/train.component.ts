@@ -1,10 +1,8 @@
 import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
-import {MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle} from "@angular/material/expansion";
+import {MatExpansionPanel, MatExpansionPanelHeader} from "@angular/material/expansion";
 import {MatButtonToggle, MatButtonToggleGroup} from "@angular/material/button-toggle";
-import {MatMiniFabButton} from "@angular/material/button";
 import {MatIcon} from "@angular/material/icon";
 import {TrainService} from "../../../../shared/train.service";
-import {MatDivider} from "@angular/material/divider";
 import {MatSlider, MatSliderThumb} from "@angular/material/slider";
 
 import {TrainSubscription} from "../../../../shared/websocket/train.subscription";
@@ -37,12 +35,9 @@ export class TrainData {
   imports: [
     MatExpansionPanel,
     MatExpansionPanelHeader,
-    MatExpansionPanelTitle,
     MatButtonToggleGroup,
     MatButtonToggle,
     MatIcon,
-    MatMiniFabButton,
-    MatDivider,
     MatSlider,
     MatSliderThumb,
     RouterLink,
@@ -50,8 +45,7 @@ export class TrainData {
     TrainDirectionIcon
 ],
   templateUrl: './train.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: './train.component.css'
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class TrainComponent {
   private trainService = inject(TrainService);

@@ -23,7 +23,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -32,6 +36,7 @@ import java.util.concurrent.TimeoutException;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 @Slf4j
 @QuarkusTest
@@ -54,6 +59,9 @@ public class ScenarioExecutionTest extends BaseIt {
     public void beforeEach() throws InterruptedException {
         ItUtil.setCurrentConstruction(40001);
         ItUtil.connectTestDevice();
+        // run the scenarios with the ramp of the driving level, but faster
+        saveConfig("DRIVING_LEVEL_RAMP_ENABLED", "true");
+        saveConfig("DRIVING_LEVEL_RAMP_INTERVAL_IN_MILLIS", "50");
         EVENT_RECEIVER.reset();
         ItUtil.enableRailvoltage(EVENT_RECEIVER);
 
@@ -397,7 +405,7 @@ public class ScenarioExecutionTest extends BaseIt {
      */
     private void runOnEventLoop(Runnable action) {
         final var result = new CompletableFuture<Void>();
-        vertx.runOnContext(v -> {
+        vertx.runOnContext(_ -> {
             try {
                 action.run();
                 result.complete(null);
@@ -417,10 +425,24 @@ public class ScenarioExecutionTest extends BaseIt {
         }
     }
 
+    private static void saveConfig(String key, String value) {
+        given().contentType(ContentType.TEXT).body(value)
+                .put("/api/config/" + key)
+                .then().statusCode(200);
+    }
+
+    /**
+     * The level is reached step by step, so skip the events of the steps before.
+     */
     private void verifyTrainSpeed(int trainId, int expected) {
-        final var trainDrivingLevelEvent = EVENT_RECEIVER.catchEvent(TrainDrivingLevelEvent.class, s -> s.contains("\"trainId\":%d".formatted(trainId)));
-        assertEquals(trainId, trainDrivingLevelEvent.trainId());
-        assertEquals(expected, trainDrivingLevelEvent.speed(), "wrong speed for train: %s".formatted(trainId));
+        for (int i = 0; i < 32; i++) {
+            final var event = EVENT_RECEIVER.catchEvent(TrainDrivingLevelEvent.class,
+                    s -> s.contains("\"trainId\":%d".formatted(trainId)));
+            if (event.speed() == expected) {
+                return;
+            }
+        }
+        fail("speed %d not reached for train: %d".formatted(expected, trainId));
     }
 
     private void verifyTrainLight(int trainId) {

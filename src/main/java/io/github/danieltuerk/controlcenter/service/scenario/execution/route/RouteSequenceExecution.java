@@ -27,7 +27,11 @@ import jakarta.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Duration;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 @Slf4j
@@ -100,7 +104,7 @@ public class RouteSequenceExecution {
             .recoverWithItem(e -> {
                 log.error("route '{}' failed", executeRouteModel.routeSequence().getRoute().getName(), e);
                 stopTrain(executeRouteModel.train()).subscribe().with(
-                    unused -> log.debug("train stopped after route failure: {}", executeRouteModel.train()),
+                    _ -> log.debug("train stopped after route failure: {}", executeRouteModel.train()),
                     failure -> log.error("failed to stop train after route failure: {}", executeRouteModel.train(), failure)
                 );
                 return Result.of(Route.ROUTE_RUN_STATE.FAILED, "route failed");
@@ -111,7 +115,7 @@ public class RouteSequenceExecution {
              route sequence could still be triggered (e.g. by a track block change) and reserve the route again,
              although it's already finished.
              */
-            .onItem().call(result -> cleanupRouteSequence(executeRouteModel.routeSequence()))
+            .onItem().call(_ -> cleanupRouteSequence(executeRouteModel.routeSequence()))
 
             .onItem().invoke(result -> {
                     final var routeSequence = executeRouteModel.routeSequence();
@@ -283,7 +287,7 @@ public class RouteSequenceExecution {
                 .chain(timeoutInMinutes -> Multi.createFrom().ticks().every(Duration.ofMillis(500))
                 // observer calls for each item are blocking
                 .emitOn(Infrastructure.getDefaultWorkerPool())
-                        .onItem().transform(tick ->
+                        .onItem().transform(_ ->
                                 routeExecutionObserver.checkForNextRouteToRun(
                                         executeRouteModel.routeSequence()
                                 )
@@ -336,7 +340,7 @@ public class RouteSequenceExecution {
 
                 .onItem().call(this::startTrainForModel)
 
-                .onItem().call(x -> {
+                .onItem().call(_ -> {
                     final var route = routeExecution.routeSequence().getRoute();
                     final var endBlock = route.getEnd();
 
@@ -363,7 +367,7 @@ public class RouteSequenceExecution {
                                         if (shouldStopTrain) {
                                             stopTrain(routeExecution.train())
                                                     .subscribe().with(
-                                                            unused -> {
+                                                            _ -> {
                                                                 emitter.complete(null);
                                                                 log.debug("train stopped after route end: {}", routeExecution.train());
                                                             },
@@ -442,7 +446,7 @@ public class RouteSequenceExecution {
                         .emitOn(Infrastructure.getDefaultWorkerPool())
                         .chain(() -> Uni.createFrom().item(() -> {
                             log.info("start train to drive {}", train);
-                            trainService.updateDrivingLevel(train.getId(),
+                            trainService.updateDrivingLevelWithRamp(train,
                                     startDrivingLevel != null ? startDrivingLevel : configService.getDefaultStartDrivingLevel());
                             return null;
                         })));

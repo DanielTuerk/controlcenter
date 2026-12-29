@@ -41,6 +41,18 @@ public class ConfigService {
      * signals of a train entering the block. Must be longer than the release delay of the occupancy detector.
      */
     private static final String END_BLOCK_DEBOUNCE_IN_MILLIS = "END_BLOCK_DEBOUNCE_IN_MILLIS";
+    /**
+     * Whether trains accelerate and brake step by step.
+     */
+    private static final String DRIVING_LEVEL_RAMP_ENABLED = "DRIVING_LEVEL_RAMP_ENABLED";
+    /**
+     * Minimum change of the driving level per step to accelerate or brake a train.
+     */
+    private static final String DRIVING_LEVEL_RAMP_STEP = "DRIVING_LEVEL_RAMP_STEP";
+    /**
+     * Time between two steps of the driving level ramp.
+     */
+    private static final String DRIVING_LEVEL_RAMP_INTERVAL_IN_MILLIS = "DRIVING_LEVEL_RAMP_INTERVAL_IN_MILLIS";
     private static final String DEFAULT_START_DRIVING_LEVEL = "DEFAULT_START_DRIVING_LEVEL";
     private static final String WAIT_FOR_FREE_TACK_TIMEOUT_IN_MINUTES = "WAIT_FOR_FREE_TACK_TIMEOUT_IN_MINUTES";
     /**
@@ -116,6 +128,18 @@ public class ConfigService {
 
     public long getEndBlockDebounceInMillis() {
         return Long.parseLong(loadValue(END_BLOCK_DEBOUNCE_IN_MILLIS));
+    }
+
+    public boolean isDrivingLevelRampEnabled() {
+        return Boolean.parseBoolean(loadValue(DRIVING_LEVEL_RAMP_ENABLED));
+    }
+
+    public int getDrivingLevelRampStep() {
+        return Integer.parseInt(loadValue(DRIVING_LEVEL_RAMP_STEP));
+    }
+
+    public long getDrivingLevelRampIntervalInMillis() {
+        return Long.parseLong(loadValue(DRIVING_LEVEL_RAMP_INTERVAL_IN_MILLIS));
     }
 
     public long getWaitForFreeTackTimeoutInMinutes() {

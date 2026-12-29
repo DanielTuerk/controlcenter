@@ -1,7 +1,15 @@
 package io.github.danieltuerk.controlcenter.service.train;
 
 import io.github.danieltuerk.controlcenter.EventBroadcaster;
-import io.github.danieltuerk.controlcenter.shared.train.*;
+import io.github.danieltuerk.controlcenter.shared.train.Train;
+import io.github.danieltuerk.controlcenter.shared.train.TrainDataChangedEvent;
+import io.github.danieltuerk.controlcenter.shared.train.TrainDrivingDirectionEvent;
+import io.github.danieltuerk.controlcenter.shared.train.TrainDrivingLevelEvent;
+import io.github.danieltuerk.controlcenter.shared.train.TrainFunction;
+import io.github.danieltuerk.controlcenter.shared.train.TrainFunctionStateEvent;
+import io.github.danieltuerk.controlcenter.shared.train.TrainHornStateEvent;
+import io.github.danieltuerk.controlcenter.shared.train.TrainInstance;
+import io.github.danieltuerk.controlcenter.shared.train.TrainLightStateEvent;
 import io.github.danieltuerk.selectrix4java.device.Device;
 import io.github.danieltuerk.selectrix4java.device.DeviceAccessException;
 import io.github.danieltuerk.selectrix4java.device.DeviceConnectionListener;
@@ -35,9 +43,12 @@ public class TrainService {
     private final DeviceManager deviceManager;
     private final EventBroadcaster eventBroadcaster;
     private final List<TrainInstance> trainInstances;
+    private final TrainDrivingLevelControl drivingLevelControl;
 
     @Inject
-    public TrainService(TrainManager trainManager, DeviceManager deviceManager, EventBroadcaster eventBroadcaster) {
+    public TrainService(TrainManager trainManager, DeviceManager deviceManager, EventBroadcaster eventBroadcaster,
+                        TrainDrivingLevelControl drivingLevelControl) {
+        this.drivingLevelControl = drivingLevelControl;
         this.trainManager = trainManager;
         this.deviceManager = deviceManager;
         this.eventBroadcaster = eventBroadcaster;
@@ -63,6 +74,7 @@ public class TrainService {
             @Override
             public void disconnected(Device device) {
                 // TODO remove all listeners
+                drivingLevelControl.reset();
             }
         });
     }
@@ -100,6 +112,7 @@ public class TrainService {
             trainModule.addTrainDataListener(new TrainDataListener() {
                 @Override
                 public void drivingLevelChanged(int i) {
+                    drivingLevelControl.levelReported(trainInstance.train().getId(), i);
                     trainInstance.trainStatus().setDrivingLevel(i);
                     eventBroadcaster.fireEvent(new TrainDrivingLevelEvent(trainInstance.train().getId(), i));
                 }
@@ -144,34 +157,32 @@ public class TrainService {
         }
     }
 
+    /**
+     * Change the driving level of a driving train by an automatic control, e.g. a track block. A standing train is not
+     * started, also not if the bus has not confirmed its stop yet.
+     */
     public void updateAutomaticDrivingLevel(Train train, int level) {
         trainInstances.stream().filter(trainInstance -> trainInstance.train().getId().equals(train.getId())).findFirst()
-            .ifPresent(trainInstance -> {
-                if (trainInstance.trainStatus().getDrivingLevel() > 0) {
-                    updateDrivingLevel(train.getId(), level);
-                }
-            });
+                .ifPresent(trainInstance -> drivingLevelControl.changeLevelOfDrivingTrain(trainInstance.train(), level));
     }
 
     public void updateDrivingLevel(long id, int level) {
         updateDrivingLevel(getTrain(id), level);
     }
 
-
+    /**
+     * Change the driving level of the train at once, as used for manual control. A running ramp is ended.
+     */
     public void updateDrivingLevel(Train train, int level) {
-        if (level >= 0 && level <= 31) {
-            int address = train.getAddress();
-            try {
-                deviceManager.getConnectedDevice().orElseThrow(() -> new RuntimeException("no connected device"))
-                    .getTrainModule((byte) address).setDrivingLevel(level);
-            } catch (DeviceAccessException e) {
-                String msg = "can't change level of train " + train;
-                log.error(msg, e);
-                throw new RuntimeException(msg);
-            }
-        } else {
-            throw new RuntimeException("invalid level " + level + " (0-31)");
-        }
+        drivingLevelControl.changeLevel(train, level);
+    }
+
+    /**
+     * Change the driving level of the train for an automatic control. The level is reached step by step (see
+     * {@link DrivingLevelRamp}), except for level 0, which stops the train immediately.
+     */
+    public void updateDrivingLevelWithRamp(Train train, int level) {
+        drivingLevelControl.changeLevelWithRamp(train, level);
     }
 
     public void toggleDrivingDirection(long id, boolean forward) {

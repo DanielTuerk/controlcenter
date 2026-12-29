@@ -37,6 +37,30 @@
     </mat-list-item>
 
     <mat-list-item>
+      <app-config-toggle
+        [configKey]="DRIVING_LEVEL_RAMP_ENABLED"
+        label="Accelerate and brake trains step by step (scenarios and blocks only, not manual control; a stop is always immediate)">
+      </app-config-toggle>
+    </mat-list-item>
+
+    <mat-list-item>
+      <app-config-input
+        [configKey]="DRIVING_LEVEL_RAMP_STEP"
+        label="Minimum driving levels per step to accelerate and brake a train"
+        hint="A change of the driving level is split into as many steps of at least this size as possible."
+        type="number">
+      </app-config-input>
+    </mat-list-item>
+
+    <mat-list-item>
+      <app-config-input
+        [configKey]="DRIVING_LEVEL_RAMP_INTERVAL_IN_MILLIS"
+        label="Time in milliseconds between two steps of the ramp"
+        type="number">
+      </app-config-input>
+    </mat-list-item>
+
+    <mat-list-item>
       <app-config-input
         [configKey]="DEFAULT_START_DRIVING_LEVEL"
         label="Default driving level of train by starting a route"

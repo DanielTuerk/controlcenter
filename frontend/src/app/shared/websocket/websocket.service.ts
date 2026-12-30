@@ -1,5 +1,6 @@
 import {Injectable, NgZone} from '@angular/core';
-import {delay, Observable, of} from 'rxjs';
+import {delay, Observable, of, Subject} from 'rxjs';
+import {startWith} from 'rxjs/operators';
 import {EventStream} from './event-stream';
 
 @Injectable({providedIn: 'root'})
@@ -11,8 +12,17 @@ export class WebSocketService {
   private socket!: WebSocket;
   private subscriptions = new Map<string, EventStream>();
   private clientId?: string;
+  private connected = new Subject<void>();
 
   constructor(private ngZone: NgZone) {
+  }
+
+  /**
+   * Emits immediately and again on each connection to the backend. Use it to load data by REST, which would otherwise
+   * be missing if the page was opened while the backend was (re)starting.
+   */
+  onStartAndConnect(): Observable<void> {
+    return this.connected.pipe(startWith(undefined));
   }
 
   registerEventAndConsume<T>(eventKey: string, replay: boolean): Observable<T> {
@@ -32,7 +42,10 @@ export class WebSocketService {
   connect(): void {
     this.socket = new WebSocket(this.URL);
 
-    this.socket.onopen = () => console.log('WebSocket connected');
+    this.socket.onopen = () => {
+      console.log('WebSocket connected');
+      this.ngZone.run(() => this.connected.next());
+    };
 
     this.socket.onclose = () => {
       console.log('WebSocket disconnected');

@@ -12,6 +12,9 @@ import {StationService} from "../../shared/station.service";
 import {MatDivider} from "@angular/material/list";
 import {ActivatedRoute, RouterLink} from "@angular/router";
 import {ConfigService, KEY_STATION_DEFAULT} from "../../shared/config.service";
+import {WebSocketService} from "../../shared/websocket/websocket.service";
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {switchMap, tap} from "rxjs/operators";
 
 @Component({
   selector: 'app-station',
@@ -39,6 +42,7 @@ export class StationComponent implements OnDestroy {
   private stationSubscription = inject(StationSubscription);
   private stationService = inject(StationService);
   private configService = inject(ConfigService);
+  private webSocketService = inject(WebSocketService);
 
   /* the popout window shows only the board, so it offers no way to leave or duplicate it */
   protected readonly isPopout = inject(ActivatedRoute).snapshot.data['popout'] === true;
@@ -53,6 +57,7 @@ export class StationComponent implements OnDestroy {
    */
   protected readonly ALL_STATIONS = '';
   protected selectedStationId = signal<number | string>(this.ALL_STATIONS);
+  private selectedByUser = false;
 
   protected filteredArrivals = computed(() =>
     this.sortByTime(this.filterByStation(this.arrivals(), this.selectedStationId())));
@@ -71,10 +76,12 @@ export class StationComponent implements OnDestroy {
   private departureTtlTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor() {
-    this.stationService.loadStations().subscribe(stations => {
-      this.stations.set(stations);
-      this.selectDefaultStation();
-    });
+    this.webSocketService.onStartAndConnect().pipe(
+      switchMap(() => this.stationService.loadStations()),
+      tap(stations => this.stations.set(stations)),
+      switchMap(() => this.configService.loadConfigValue(KEY_STATION_DEFAULT)),
+      takeUntilDestroyed()
+    ).subscribe(value => this.selectDefaultStation(value));
 
     this.stationSubscription.stationBoardArrival().subscribe(event =>
       this.upsertWithTtl(this.arrivals, this.arrivalTtlTimers, event));
@@ -84,6 +91,7 @@ export class StationComponent implements OnDestroy {
   }
 
   protected onStationSelectionChange(change: MatSelectChange): void {
+    this.selectedByUser = true;
     this.selectedStationId.set(change.value);
   }
 
@@ -96,14 +104,13 @@ export class StationComponent implements OnDestroy {
     window.open('/cc/station-board-popout', 'stationBoardPopout', 'popup,width=1200,height=800');
   }
 
-  /* keeps "all stations" if no default is configured or the configured station no longer exists */
-  private selectDefaultStation(): void {
-    this.configService.loadConfigValue(KEY_STATION_DEFAULT).subscribe(value => {
-      const station = this.stations().find(s => String(s.id) === value);
-      if (station?.id !== undefined) {
-        this.selectedStationId.set(station.id);
-      }
-    });
+  /* keeps "all stations" if no default is configured or the configured station no longer exists,
+   * and the station which the user has selected before a reconnect */
+  private selectDefaultStation(defaultStationId: string | null): void {
+    const station = this.stations().find(s => String(s.id) === defaultStationId);
+    if (!this.selectedByUser && station?.id !== undefined) {
+      this.selectedStationId.set(station.id);
+    }
   }
 
   protected stationName(stationId?: number): string {

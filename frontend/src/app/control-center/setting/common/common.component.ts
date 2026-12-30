@@ -4,6 +4,9 @@ import {MatFormField, MatLabel, MatOption, MatSelect, MatSelectChange} from "@an
 import {Station} from "../../../../shared/openapi-gen";
 import {StationService} from "../../../shared/station.service";
 import {ConfigService, KEY_STATION_DEFAULT} from "../../../shared/config.service";
+import {WebSocketService} from "../../../shared/websocket/websocket.service";
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {switchMap, tap} from "rxjs/operators";
 
 @Component({
   selector: 'app-common',
@@ -24,6 +27,7 @@ export class CommonComponent {
 
   private stationService = inject(StationService);
   private configService = inject(ConfigService);
+  private webSocketService = inject(WebSocketService);
 
   /* stored instead of an empty value to reset the default to "all stations" */
   protected readonly ALL_STATIONS = 'all';
@@ -32,14 +36,15 @@ export class CommonComponent {
   protected defaultStation = signal(this.ALL_STATIONS);
 
   constructor() {
-    this.stationService.loadStations().subscribe(stations => {
-      this.stations.set(stations);
-
-      this.configService.loadConfigValue(KEY_STATION_DEFAULT).subscribe(value => {
-        if (stations.some(station => String(station.id) === value)) {
-          this.defaultStation.set(value!);
-        }
-      });
+    this.webSocketService.onStartAndConnect().pipe(
+      switchMap(() => this.stationService.loadStations()),
+      tap(stations => this.stations.set(stations)),
+      switchMap(() => this.configService.loadConfigValue(KEY_STATION_DEFAULT)),
+      takeUntilDestroyed()
+    ).subscribe(value => {
+      if (this.stations().some(station => String(station.id) === value)) {
+        this.defaultStation.set(value!);
+      }
     });
   }
 

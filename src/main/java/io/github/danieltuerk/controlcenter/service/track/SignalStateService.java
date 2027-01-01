@@ -17,7 +17,8 @@ import java.util.Set;
 @ApplicationScoped
 public class SignalStateService {
 
-    Set<BusAddressBit> convertToLights(Signal signal, Signal.FUNCTION signalFunction) {
+    Set<BusAddressBit> convertToLights(Signal signal, Signal.FUNCTION requestedFunction) {
+        final Signal.FUNCTION signalFunction = supportedFunction(signal, requestedFunction);
         Map<LIGHT, BusAddressBit> availableLightConfig = new HashMap<>();
 
         Signal.SIGNAL_TYPE signalType = signal.getType();
@@ -36,15 +37,16 @@ public class SignalStateService {
             case BLOCK:
                 switch (signalFunction) {
                     case HP0:
+                    case HP0_SH1:
                         availableLightConfig.put(Signal.LIGHT.RED1,
                             convertFunctionConfig(signal.getSignalConfiguration(Signal.LIGHT.RED1)));
                         break;
                     case HP1:
-                    case HP2:
                         availableLightConfig.put(Signal.LIGHT.GREEN1,
                             convertFunctionConfig(signal.getSignalConfiguration(Signal.LIGHT.GREEN1)));
                         break;
                 }
+                break;
             case BEFORE:
                 switch (signalFunction) {
                     case HP0:
@@ -66,6 +68,7 @@ public class SignalStateService {
                             convertFunctionConfig(signal.getSignalConfiguration(Signal.LIGHT.YELLOW2)));
                         break;
                 }
+                break;
             case EXIT:
                 switch (signalFunction) {
                     case HP0:
@@ -91,6 +94,7 @@ public class SignalStateService {
                             convertFunctionConfig(signal.getSignalConfiguration(LIGHT.WHITE)));
                         break;
                 }
+                break;
             case ENTER:
                 switch (signalFunction) {
                     case HP0:
@@ -110,6 +114,21 @@ public class SignalStateService {
                 }
         }
         return new HashSet<>(availableLightConfig.values());
+    }
+
+    /**
+     * HP2 needs a yellow light. Signals without it show HP1 instead.
+     */
+    private Signal.FUNCTION supportedFunction(Signal signal, Signal.FUNCTION function) {
+        if (function != Signal.FUNCTION.HP2) {
+            return function;
+        }
+        final BusDataConfiguration yellow = switch (signal.getType()) {
+            case BLOCK -> null;
+            case ENTER, EXIT -> signal.getSignalConfiguration(LIGHT.YELLOW1);
+            case BEFORE -> signal.getSignalConfiguration(LIGHT.YELLOW2);
+        };
+        return yellow != null && yellow.isValid() ? Signal.FUNCTION.HP2 : Signal.FUNCTION.HP1;
     }
 
     private BusAddressBit convertFunctionConfig(BusDataConfiguration configuration) {

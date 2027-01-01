@@ -338,6 +338,10 @@ public class RouteSequenceExecution {
                     return Uni.createFrom().item(model);
                 })
 
+                // after the reservation, which switches the next signal to drive: the aspect depends on that signal
+                .onItem().invoke(model ->
+                        switchStartSignalOfRouteToDrive.call(model.routeSequence().getRoute(), true))
+
                 .onItem().call(this::startTrainForModel)
 
                 .onItem().call(_ -> {
@@ -416,10 +420,8 @@ public class RouteSequenceExecution {
                     trackPartStates.put(routeBlockPart, routeBlockPart.getBitState());
                 }
                 trackViewerService.toggleTrackParts(trackPartStates);
-                return (Void) null;
-            })
-                .onItem().invoke(() ->
-                        switchStartSignalOfRouteToDrive.call(model.routeSequence().getRoute(), true));
+                return null;
+            });
     }
 
     private Uni<Void> startTrainForModel(ExecuteRouteModel model) {

@@ -101,6 +101,28 @@ public class TrackViewerService {
         }
     }
 
+    /**
+     * Check the current bus data for the red light of the signal.
+     *
+     * @param signal {@link Signal}
+     * @return {@code true} if red is on, {@code false} if it is off, not configured or unknown
+     */
+    public boolean isSignalRed(Signal signal) {
+        final var red = signal.getSignalLightsConfigurations(signal.getType()).get(Signal.LIGHT.RED1);
+        if (red == null || !red.isValid()) {
+            return false;
+        }
+        try {
+            return deviceManager.getConnectedDevice()
+                    .orElseThrow(() -> new DeviceAccessException("no connected device"))
+                    .getBusAddress(red.getBus(), red.getAddress().byteValue())
+                    .getBitState(red.getBit()) == red.getBitState();
+        } catch (DeviceAccessException e) {
+            log.error("can't read state of signal {}", signal, e);
+            return false;
+        }
+    }
+
     public void switchSignal(Signal signal, Signal.FUNCTION signalFunction) {
         log.debug("switch signal {} to {}", signal, signalFunction);
         sendTrackPartStates(signalStateService.convertToLights(signal, signalFunction));

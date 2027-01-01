@@ -2,10 +2,7 @@ package io.github.danieltuerk.controlcenter.service.scenario.execution.route;
 
 import io.github.danieltuerk.controlcenter.service.config.ConfigService;
 import io.github.danieltuerk.controlcenter.service.track.TrackViewerService;
-import io.github.danieltuerk.controlcenter.shared.track.model.BlockStraight;
 import io.github.danieltuerk.controlcenter.shared.track.model.Signal;
-import io.github.danieltuerk.selectrix4java.device.DeviceAccessException;
-import io.github.danieltuerk.selectrix4java.device.DeviceManager;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -18,19 +15,16 @@ import java.time.Duration;
 @ApplicationScoped
 class SwitchSignalToDrive {
 
-    private final DeviceManager deviceManager;
     private final TrackViewerService trackViewerService;
     private final ConfigService configService;
 
     @Inject
-    SwitchSignalToDrive(DeviceManager deviceManager, TrackViewerService trackViewerService, ConfigService configService) {
-        this.deviceManager = deviceManager;
+    SwitchSignalToDrive(TrackViewerService trackViewerService, ConfigService configService) {
         this.trackViewerService = trackViewerService;
         this.configService = configService;
     }
 
-    void call(final Signal signal, BlockStraight startOfNextRoute, boolean switchBackToHp0) {
-        var signalFunction = nextSignalFunction(startOfNextRoute);
+    void call(final Signal signal, Signal.FUNCTION signalFunction, boolean switchBackToHp0) {
         log.info("switch signal to {} {}", signalFunction, signal);
         trackViewerService.switchSignal(signal, signalFunction);
 
@@ -45,22 +39,5 @@ class SwitchSignalToDrive {
                             failure -> log.error("failed to switch signal {} back to HP0", signal, failure)
                     );
         }
-    }
-
-    private Signal.FUNCTION nextSignalFunction(BlockStraight startOfNextRoute) {
-        if (startOfNextRoute != null && deviceManager.getConnectedDevice().isPresent()) {
-            var device = deviceManager.getConnectedDevice().get();
-            return startOfNextRoute.getAllTrackBlocks().stream().anyMatch(trackBlock -> {
-                try {
-                    return device.getBusAddress(trackBlock.getBlockFunction().getBus(),
-                            trackBlock.getBlockFunction().getAddress())
-                        .getBitState(trackBlock.getBlockFunction().getBit());
-                } catch (DeviceAccessException e) {
-                    log.error("cannot get device address for block of start", e);
-                    return false;
-                }
-            }) ? Signal.FUNCTION.HP2 : Signal.FUNCTION.HP1;
-        }
-        return Signal.FUNCTION.HP1;
     }
 }

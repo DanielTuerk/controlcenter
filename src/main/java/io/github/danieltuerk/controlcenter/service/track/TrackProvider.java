@@ -60,4 +60,18 @@ public class TrackProvider {
         }
         return Optional.empty();
     }
+
+    /**
+     * Find the signal at which a train stops at the end of the {@link Route}.
+     *
+     * @param route {@link Route}
+     * @return {@link Signal} with the end block of the route as stop block
+     */
+    public Optional<Signal> findEndSignal(Route route) {
+        return getTrack().stream()
+                .filter(Signal.class::isInstance)
+                .map(Signal.class::cast)
+                .filter(signal -> signal.getStopBlock() != null && signal.getStopBlock().equals(route.getEnd()))
+                .findFirst();
+    }
 }

@@ -3,6 +3,7 @@ package io.github.danieltuerk.controlcenter.shared.track.model;
 import io.quarkus.runtime.util.StringUtil;
 import lombok.Getter;
 import lombok.Setter;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
  * @author Daniel Tuerk
@@ -10,16 +11,24 @@ import lombok.Setter;
 @Getter
 public class TrackBlock extends AbstractDto {
 
+    public static final int MIN_DRIVING_LEVEL_PERCENT = 20;
+    public static final int MAX_DRIVING_LEVEL_PERCENT = 200;
+
     private BusDataConfiguration blockFunction;
     @Setter
     private String name;
-    @Setter
-    private Integer forwardTargetDrivingLevel;
     /**
-     * @see #forwardTargetDrivingLevel for 'backward'.
+     * Driving level in percent of the level of the train, {@code null} to keep the level.
      */
     @Setter
-    private Integer backwardTargetDrivingLevel;
+    @Schema(minimum = "" + MIN_DRIVING_LEVEL_PERCENT, maximum = "" + MAX_DRIVING_LEVEL_PERCENT)
+    private Integer forwardDrivingLevelPercent;
+    /**
+     * @see #forwardDrivingLevelPercent for 'backward'.
+     */
+    @Setter
+    @Schema(minimum = "" + MIN_DRIVING_LEVEL_PERCENT, maximum = "" + MAX_DRIVING_LEVEL_PERCENT)
+    private Integer backwardDrivingLevelPercent;
     @Setter
     private DRIVING_LEVEL_ADJUST_TYPE drivingLevelAdjustType;
 
@@ -38,8 +47,8 @@ public class TrackBlock extends AbstractDto {
     public String toString() {
         return "TrackBlock{" + "blockFunction=" + blockFunction
             + ", name='" + name + '\''
-            + ", forwardTargetDrivingLevel=" + forwardTargetDrivingLevel
-            + ", backwardTargetDrivingLevel=" + backwardTargetDrivingLevel
+                + ", forwardDrivingLevelPercent=" + forwardDrivingLevelPercent
+                + ", backwardDrivingLevelPercent=" + backwardDrivingLevelPercent
             + ", drivingLevelAdjustType=" + drivingLevelAdjustType
             + ", feedback=" + feedback
             + '}';

@@ -43,13 +43,17 @@
       <div class="form-row">
         <label>Forward driving level: </label>
         <mat-form-field>
-          <input matInput [formControl]="form.controls.forwardDrivingLevel"/>
+          <input matInput type="number" min="20" max="200" [formControl]="form.controls.forwardDrivingLevelPercent"/>
+          <span matTextSuffix>%</span>
+          <mat-error>Allowed: 20 to 200 %</mat-error>
         </mat-form-field>
       </div>
       <div class="form-row">
-        <label>backward driving level: </label>
+        <label>Backward driving level: </label>
         <mat-form-field>
-          <input matInput [formControl]="form.controls.backwardDrivingLevel"/>
+          <input matInput type="number" min="20" max="200" [formControl]="form.controls.backwardDrivingLevelPercent"/>
+          <span matTextSuffix>%</span>
+          <mat-error>Allowed: 20 to 200 %</mat-error>
         </mat-form-field>
       </div>
       <br/>

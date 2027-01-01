@@ -158,12 +158,13 @@ public class TrainService {
     }
 
     /**
-     * Change the driving level of a driving train by an automatic control, e.g. a track block. A standing train is not
-     * started, also not if the bus has not confirmed its stop yet.
+     * Change the driving level of a driving train by an automatic control, e.g. a track block. The level is given in
+     * percent of the level the train was last set to by manual control or by its start, so several changes don't add up.
+     * A standing train is not started, also not if the bus has not confirmed its stop yet.
      */
-    public void updateAutomaticDrivingLevel(Train train, int level) {
+    public void updateAutomaticDrivingLevel(Train train, int percent) {
         trainInstances.stream().filter(trainInstance -> trainInstance.train().getId().equals(train.getId())).findFirst()
-                .ifPresent(trainInstance -> drivingLevelControl.changeLevelOfDrivingTrain(trainInstance.train(), level));
+                .ifPresent(trainInstance -> drivingLevelControl.changeLevelOfDrivingTrain(trainInstance.train(), percent));
     }
 
     public void updateDrivingLevel(long id, int level) {

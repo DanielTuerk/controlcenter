@@ -42,6 +42,16 @@ class TrackBlockReloadTest {
         }
     }
 
+    @Test
+    void drivingLevelPercentOutOfRangeIsRejected() {
+        ItUtil.setCurrentConstruction(CONSTRUCTION_ID);
+        for (int percent : new int[]{19, 201}) {
+            given().contentType(ContentType.JSON).body(Map.of("forwardDrivingLevelPercent", percent))
+                    .when().put("/api/track-block/{id}", TRACK_BLOCK_ID)
+                    .then().statusCode(400);
+        }
+    }
+
     private static void update(Map<String, Object> trackBlock) {
         given().contentType(ContentType.JSON).body(trackBlock)
                 .when().put("/api/track-block/{id}", TRACK_BLOCK_ID)

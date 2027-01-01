@@ -84,7 +84,7 @@ class FeedbackTrackBlockRegistryTest {
         registry.registerListeners(device);
         registeredListener(2).trainEnterBlock(1, TRAIN_ADDRESS, true);
 
-        verify(trainService).updateAutomaticDrivingLevel(train, 5);
+        verify(trainService).updateAutomaticDrivingLevel(train, 50);
     }
 
     @Test
@@ -164,7 +164,7 @@ class FeedbackTrackBlockRegistryTest {
         trackBlock.setBlockFunction(new BusDataConfiguration(1, address, 1, true));
         trackBlock.setFeedback(true);
         trackBlock.setDrivingLevelAdjustType(adjustType);
-        trackBlock.setForwardTargetDrivingLevel(5);
+        trackBlock.setForwardDrivingLevelPercent(50);
         return trackBlock;
     }
 }

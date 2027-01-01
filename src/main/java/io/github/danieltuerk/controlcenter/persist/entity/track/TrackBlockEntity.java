@@ -3,7 +3,14 @@ package io.github.danieltuerk.controlcenter.persist.entity.track;
 
 import io.github.danieltuerk.controlcenter.persist.entity.AbstractEntity;
 import io.github.danieltuerk.controlcenter.shared.track.model.TrackBlock.DRIVING_LEVEL_ADJUST_TYPE;
-import jakarta.persistence.*;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 /**
  * Block on track as state receiver for a track detector.
@@ -30,15 +37,15 @@ public class TrackBlockEntity extends AbstractEntity {
     public String name;
 
     /**
-     * Target driving level to set to train which is entering with driving direction 'forward'.
+     * Driving level in percent (20-200) of the level of a train which is driving with direction 'forward'.
      * Could be {@code null} to don't change driving level of train.
      */
-    public Integer forwardTargetDrivingLevel;
+    public Integer forwardDrivingLevelPercent;
 
     /**
-     * @see #forwardTargetDrivingLevel for 'backward'.
+     * @see #forwardDrivingLevelPercent for 'backward'.
      */
-    public Integer backwardTargetDrivingLevel;
+    public Integer backwardDrivingLevelPercent;
 
     /**
      * Type of the driving level adjustment.

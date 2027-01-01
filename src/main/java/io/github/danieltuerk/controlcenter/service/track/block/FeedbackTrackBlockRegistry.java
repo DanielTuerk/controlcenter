@@ -406,10 +406,10 @@ public class FeedbackTrackBlockRegistry {
             if (adjustType != DRIVING_LEVEL_ADJUST_TYPE.NONE) {
                 if ((enterBlock && adjustType == DRIVING_LEVEL_ADJUST_TYPE.ENTER)
                         || (!enterBlock && adjustType == DRIVING_LEVEL_ADJUST_TYPE.EXIT)) {
-                    var drivingLevelForTrain = forward ? trackBlock.getForwardTargetDrivingLevel()
-                            : trackBlock.getBackwardTargetDrivingLevel();
-                    if (drivingLevelForTrain != null) {
-                        trainService.updateAutomaticDrivingLevel(train$.get(), drivingLevelForTrain);
+                    var percent = forward ? trackBlock.getForwardDrivingLevelPercent()
+                            : trackBlock.getBackwardDrivingLevelPercent();
+                    if (percent != null) {
+                        trainService.updateAutomaticDrivingLevel(train$.get(), percent);
                     }
                 }
             }

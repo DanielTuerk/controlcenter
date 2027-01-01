@@ -900,11 +900,15 @@ components:
           $ref: "#/components/schemas/BusDataConfiguration"
         name:
           type: string
-        forwardTargetDrivingLevel:
+        forwardDrivingLevelPercent:
           format: int32
+          maximum: 200
+          minimum: 20
           type: integer
-        backwardTargetDrivingLevel:
+        backwardDrivingLevelPercent:
           format: int32
+          maximum: 200
+          minimum: 20
           type: integer
         drivingLevelAdjustType:
           $ref: "#/components/schemas/DRIVING_LEVEL_ADJUST_TYPE"

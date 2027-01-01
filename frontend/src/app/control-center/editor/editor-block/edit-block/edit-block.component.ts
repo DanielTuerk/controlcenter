@@ -1,8 +1,8 @@
 import {ChangeDetectionStrategy, Component, effect, inject, input, signal} from '@angular/core';
 import {MatButton} from "@angular/material/button";
 import {MatCard, MatCardContent, MatCardFooter, MatCardHeader, MatCardTitle} from "@angular/material/card";
-import {MatFormField, MatInput} from "@angular/material/input";
-import {FormBuilder, FormControl, ReactiveFormsModule} from "@angular/forms";
+import {MatError, MatFormField, MatInput, MatSuffix} from "@angular/material/input";
+import {FormBuilder, FormControl, ReactiveFormsModule, Validators} from "@angular/forms";
 import {Router, RouterLink} from "@angular/router";
 import {switchMap} from "rxjs";
 import {SnackBar} from "../../../common/snack-bar.component";
@@ -25,6 +25,8 @@ import {MatOption, MatSelect} from "@angular/material/select";
     MatCardTitle,
     MatFormField,
     MatInput,
+    MatError,
+    MatSuffix,
     ReactiveFormsModule,
     RouterLink,
     MatCheckbox,
@@ -55,8 +57,8 @@ export class EditBlockComponent {
     bit: 1,
     feedback: false,
     drivingLevelAdjustType: this.formBuilder.control<DRIVINGLEVELADJUSTTYPE>(DRIVINGLEVELADJUSTTYPE.None),
-    forwardDrivingLevel: this.formBuilder.control<number | undefined>(undefined),
-    backwardDrivingLevel: this.formBuilder.control<number | undefined>(undefined)
+    forwardDrivingLevelPercent: this.formBuilder.control<number | undefined>(undefined, [Validators.min(20), Validators.max(200)]),
+    backwardDrivingLevelPercent: this.formBuilder.control<number | undefined>(undefined, [Validators.min(20), Validators.max(200)])
   });
 
   public drivingLevelOptions() {
@@ -75,6 +77,9 @@ export class EditBlockComponent {
   }
 
   onSubmit() {
+    if (this.form.controls.forwardDrivingLevelPercent.invalid || this.form.controls.backwardDrivingLevelPercent.invalid) {
+      return;
+    }
     let toUpdate = this.trackBlock();
     toUpdate.name = this.form.controls.name.getRawValue()!
     if (!toUpdate.blockFunction) toUpdate.blockFunction = {};
@@ -82,8 +87,8 @@ export class EditBlockComponent {
     toUpdate.blockFunction!.bit = this.form.controls.bit.getRawValue()!
     toUpdate.feedback = this.form.controls.feedback.getRawValue()!
     toUpdate.drivingLevelAdjustType = this.form.controls.drivingLevelAdjustType.getRawValue()!
-    toUpdate.forwardTargetDrivingLevel = this.form.controls.forwardDrivingLevel.getRawValue()!
-    toUpdate.backwardTargetDrivingLevel = this.form.controls.backwardDrivingLevel.getRawValue()!
+    toUpdate.forwardDrivingLevelPercent = this.form.controls.forwardDrivingLevelPercent.getRawValue() ?? undefined
+    toUpdate.backwardDrivingLevelPercent = this.form.controls.backwardDrivingLevelPercent.getRawValue() ?? undefined
 
     let observable;
     let operation;
@@ -111,7 +116,7 @@ export class EditBlockComponent {
 
     this.form.controls.drivingLevelAdjustType.setValue(
       (!trackBlock.drivingLevelAdjustType) ? DRIVINGLEVELADJUSTTYPE.None : trackBlock.drivingLevelAdjustType);
-    this.form.controls.forwardDrivingLevel.setValue(trackBlock.forwardTargetDrivingLevel);
-    this.form.controls.backwardDrivingLevel.setValue(trackBlock.backwardTargetDrivingLevel);
+    this.form.controls.forwardDrivingLevelPercent.setValue(trackBlock.forwardDrivingLevelPercent);
+    this.form.controls.backwardDrivingLevelPercent.setValue(trackBlock.backwardDrivingLevelPercent);
   }
 }

@@ -52,8 +52,8 @@ public class TrackBlockDataProvider {
         entity.feedback = dto.getFeedback();
         entity.blockFunction = busDataConfigMapper.toEntity(dto.getBlockFunction());
         entity.drivingLevelAdjustType = dto.getDrivingLevelAdjustType();
-        entity.forwardTargetDrivingLevel = dto.getForwardTargetDrivingLevel();
-        entity.backwardTargetDrivingLevel = dto.getBackwardTargetDrivingLevel();
+        entity.forwardDrivingLevelPercent = dto.getForwardDrivingLevelPercent();
+        entity.backwardDrivingLevelPercent = dto.getBackwardDrivingLevelPercent();
 
         trackBlockRepository.persist(entity);
         return entity;
@@ -70,8 +70,8 @@ public class TrackBlockDataProvider {
         existing.feedback = updated.getFeedback();
         existing.blockFunction = entityManager.merge(busDataConfigMapper.toEntity(updated.getBlockFunction()));
         existing.drivingLevelAdjustType = updated.getDrivingLevelAdjustType();
-        existing.forwardTargetDrivingLevel = updated.getForwardTargetDrivingLevel();
-        existing.backwardTargetDrivingLevel = updated.getBackwardTargetDrivingLevel();
+        existing.forwardDrivingLevelPercent = updated.getForwardDrivingLevelPercent();
+        existing.backwardDrivingLevelPercent = updated.getBackwardDrivingLevelPercent();
         return existing;
     }
 

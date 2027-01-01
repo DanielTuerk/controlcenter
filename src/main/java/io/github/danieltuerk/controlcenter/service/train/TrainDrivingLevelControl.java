@@ -12,6 +12,8 @@ import jakarta.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -25,6 +27,8 @@ import java.util.concurrent.ScheduledExecutorService;
 @Slf4j
 @ApplicationScoped
 class TrainDrivingLevelControl {
+
+    private static final int MAX_LEVEL = 31;
 
     private final DeviceManager deviceManager;
     private final ConfigService configService;
@@ -45,6 +49,15 @@ class TrainDrivingLevelControl {
      */
     private final Map<Long, Integer> currentLevels = new ConcurrentHashMap<>();
     /**
+     * Level of each train set by manual control, by an automatic start or by an external control. It's the reference
+     * (100 %) for the changes of {@link #changeLevelOfDrivingTrain}.
+     */
+    private final Map<Long, Integer> baseLevels = new ConcurrentHashMap<>();
+    /**
+     * To distinguish the reports of own levels from external changes.
+     */
+    private final Map<Long, SentLevels> sentLevels = new ConcurrentHashMap<>();
+    /**
      * Trains with a sent stop, for which the bus has not reported any level since.
      */
     private final Set<Long> unconfirmedStops = ConcurrentHashMap.newKeySet();
@@ -61,6 +74,7 @@ class TrainDrivingLevelControl {
     void changeLevel(Train train, int level) {
         validate(level);
         synchronized (ramp) {
+            rememberBaseLevel(train.getId(), level);
             writeAtOnce(train, level);
         }
     }
@@ -77,25 +91,26 @@ class TrainDrivingLevelControl {
             return;
         }
         validate(level);
+        rememberBaseLevel(train.getId(), level);
         startRamp(train, level, nextRequest(train));
     }
 
     /**
      * Same as {@link #changeLevelWithRamp}, but only for a driving train. A standing train is not started, also not if
      * the bus has not confirmed its stop yet.
+     *
+     * @param percent new level in percent of the base level of the train, the train is never stopped by it
      */
-    void changeLevelOfDrivingTrain(Train train, int level) {
-        validate(level);
+    void changeLevelOfDrivingTrain(Train train, int percent) {
+        final int level;
         final long request;
         // no stop can happen between the check and taking the number of this request
         synchronized (ramp) {
             if (!isDriving(train)) {
                 return;
             }
-            if (level == 0) {
-                writeAtOnce(train, level);
-                return;
-            }
+            final int baseLevel = baseLevels.getOrDefault(train.getId(), currentLevel(train));
+            level = Math.clamp(Math.round(baseLevel * percent / 100.0), 1, MAX_LEVEL);
             request = nextRequest(train);
         }
         startRamp(train, level, request);
@@ -106,6 +121,9 @@ class TrainDrivingLevelControl {
      * {@link DrivingLevelRamp}.
      */
     void levelReported(long trainId, int level) {
+        if (!sentLevels(trainId).reported(level)) {
+            rememberBaseLevel(trainId, level);
+        }
         // the late confirmation of an own stop must not affect a train which was started again meanwhile
         if (unconfirmedStops.remove(trainId) && level == 0) {
             return;
@@ -123,6 +141,8 @@ class TrainDrivingLevelControl {
     void reset() {
         ramp.cancelAll();
         currentLevels.clear();
+        baseLevels.clear();
+        sentLevels.clear();
         unconfirmedStops.clear();
     }
 
@@ -132,8 +152,47 @@ class TrainDrivingLevelControl {
     }
 
     private static void validate(int level) {
-        if (level < 0 || level > 31) {
+        if (level < 0 || level > MAX_LEVEL) {
             throw new RuntimeException("invalid level " + level + " (0-31)");
+        }
+    }
+
+    /**
+     * A stop keeps the base level, because it's no speed to which a block could refer.
+     */
+    private void rememberBaseLevel(long trainId, int level) {
+        if (level > 0) {
+            baseLevels.put(trainId, level);
+        }
+    }
+
+    private SentLevels sentLevels(long trainId) {
+        return sentLevels.computeIfAbsent(trainId, _ -> new SentLevels());
+    }
+
+    /**
+     * Levels sent to a train which the bus has not reported yet, in the order of sending.
+     */
+    private static final class SentLevels {
+        private final List<Integer> unreported = new ArrayList<>();
+        private int lastReported = 0;
+
+        synchronized void sent(int level) {
+            // the train module doesn't send the last reported level again, so there will be no report
+            if (level != lastReported) {
+                unreported.add(level);
+            }
+        }
+
+        /**
+         * @return {@code true} if it's the report of a sent level, {@code false} for an external change
+         */
+        synchronized boolean reported(int level) {
+            lastReported = level;
+            final int index = unreported.indexOf(level);
+            // the bus only reports the latest level, so skipped older ones won't be reported anymore
+            unreported.subList(0, index + 1).clear();
+            return index >= 0;
         }
     }
 
@@ -207,6 +266,7 @@ class TrainDrivingLevelControl {
                     .getTrainModule((byte) train.getAddress().intValue());
             // before sending, because the bus can report the level at any time afterwards
             currentLevels.put(train.getId(), level);
+            sentLevels(train.getId()).sent(level);
             if (level == 0) {
                 unconfirmedStops.add(train.getId());
             }

@@ -7,6 +7,7 @@ import io.github.danieltuerk.controlcenter.shared.constrution.Construction;
 import io.github.danieltuerk.controlcenter.shared.track.model.TrackBlock;
 import io.smallrye.common.annotation.Blocking;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -22,6 +23,8 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.Collection;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 @Tag(ref = "track")
 @Path("/api/track-block")
@@ -53,6 +56,7 @@ public class TrackBlockResource {
     @POST
     @APIResponseSchema(value = TrackBlock.class, responseCode = "201")
     public RestResponse<TrackBlock> create(TrackBlock dto) {
+        validateDrivingLevelPercent(dto);
         return RestResponse.status(RestResponse.Status.CREATED, trackBlockManager.create(currentConstruction().getId(), dto));
     }
 
@@ -62,6 +66,7 @@ public class TrackBlockResource {
         if (!trackBlockManager.existsById(id)) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
+        validateDrivingLevelPercent(dto);
         trackBlockManager.update(id, dto);
         return Response.ok().build();
     }
@@ -74,6 +79,16 @@ public class TrackBlockResource {
             return Response.noContent().build();
         } else {
             return Response.status(Response.Status.NOT_FOUND).build();
+        }
+    }
+
+    private static void validateDrivingLevelPercent(TrackBlock dto) {
+        if (Stream.of(dto.getForwardDrivingLevelPercent(), dto.getBackwardDrivingLevelPercent())
+                .filter(Objects::nonNull)
+                .anyMatch(percent -> percent < TrackBlock.MIN_DRIVING_LEVEL_PERCENT
+                        || percent > TrackBlock.MAX_DRIVING_LEVEL_PERCENT)) {
+            throw new BadRequestException("driving level percent must be between %d and %d"
+                    .formatted(TrackBlock.MIN_DRIVING_LEVEL_PERCENT, TrackBlock.MAX_DRIVING_LEVEL_PERCENT));
         }
     }
 

@@ -98,8 +98,9 @@ body {
 }
 
 /* Compact mat-form-field: the default M3 "fill" appearance reserves a lot of
-   vertical padding for a floating label we don't use here. */
-.mat-mdc-form-field-infix {
+   vertical padding for a floating label. Only for fields without a mat-label,
+   otherwise the label would overlap the value. */
+.mdc-text-field--no-label .mat-mdc-form-field-infix {
   padding-top: 8px !important;
   padding-bottom: 8px !important;
   min-height: unset !important;
@@ -109,7 +110,7 @@ body {
    to the text baseline by default. That looks fine at the default (tall)
    field height, but once the field is this short it makes suffix icons like
    the mat-select arrow look pushed down / cramped against the underline. */
-.mat-mdc-text-field-wrapper {
+.mat-mdc-text-field-wrapper.mdc-text-field--no-label {
   align-items: center !important;
 }
 

@@ -1,0 +1,11 @@
+:host {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+/* The field fills this component, also within a .form-row, which limits the width of fields. */
+:host mat-form-field {
+  width: 100%;
+  max-width: none;
+}

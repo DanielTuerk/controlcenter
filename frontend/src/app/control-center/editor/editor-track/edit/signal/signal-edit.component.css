@@ -21,11 +21,14 @@
 }
 
 .lightContainer {
-  padding: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
 }
 
-.lightContainer * {
-  padding-left: 8px;
+.lightContainer > label {
+  flex: 0 0 80px;
 }
 
 svg text {

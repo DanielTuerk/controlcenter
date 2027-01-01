@@ -6,6 +6,7 @@ import {TrackBlock} from "../../../../shared/openapi-gen";
 @Component({
   selector: 'app-track-block-select',
   templateUrl: './track-block-select.component.html',
+  styleUrl: './track-block-select.component.css',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [

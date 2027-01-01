@@ -1,3 +1,9 @@
 .formLabelDiv {
   min-width: 160px;
 }
+
+/* Same width as the block selects. */
+.form-row mat-form-field {
+  flex: 1;
+  max-width: none;
+}

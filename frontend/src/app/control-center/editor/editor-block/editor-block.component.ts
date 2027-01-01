@@ -21,6 +21,7 @@ import {TrackBlock} from "../../../../shared/openapi-gen";
 import {MatDialog} from "@angular/material/dialog";
 import {ConfirmDialogComponent} from "../../common/confirm-dialog/confirm-dialog.component";
 import {TrackService} from "../../../shared/track.service";
+import {TrackChangeGuard} from "../../../shared/track-change-guard.service";
 import {TrackSubscription} from "../../../shared/websocket/track.subscription";
 import {ConstructionSubscription} from "../../../shared/websocket/construction.subscription";
 
@@ -50,6 +51,7 @@ import {ConstructionSubscription} from "../../../shared/websocket/construction.s
 })
 export class EditorBlockComponent {
   private trackService = inject(TrackService);
+  private trackChangeGuard = inject(TrackChangeGuard);
   private trackSubscription = inject(TrackSubscription);
   private constructionSubscription = inject(ConstructionSubscription);
   private dialog = inject(MatDialog);
@@ -67,7 +69,9 @@ export class EditorBlockComponent {
   deleteBlock(trackBlock: TrackBlock) {
     this.dialog.open(ConfirmDialogComponent, {data: trackBlock.name})
       .afterClosed().subscribe(result => {
-      if (result === true) this.trackService.deleteTrackBlock(trackBlock.id!);
+      if (result === true) {
+        this.trackChangeGuard.confirm().subscribe(() => this.trackService.deleteTrackBlock(trackBlock.id!));
+      }
     });
   }
 }

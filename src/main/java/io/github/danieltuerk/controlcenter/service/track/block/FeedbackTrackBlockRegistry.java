@@ -3,10 +3,10 @@ package io.github.danieltuerk.controlcenter.service.track.block;
 import io.github.danieltuerk.controlcenter.BusAddressIdentifier;
 import io.github.danieltuerk.controlcenter.EventBroadcaster;
 import io.github.danieltuerk.controlcenter.SelectrixHelper;
+import io.github.danieltuerk.controlcenter.service.constrution.ConstructionService;
 import io.github.danieltuerk.controlcenter.service.track.TrackProvider;
 import io.github.danieltuerk.controlcenter.service.train.TrainManager;
 import io.github.danieltuerk.controlcenter.service.train.TrainService;
-import io.github.danieltuerk.controlcenter.shared.constrution.CurrentConstructionChangeEvent;
 import io.github.danieltuerk.controlcenter.shared.device.DeviceConnectionEvent;
 import io.github.danieltuerk.controlcenter.shared.track.model.BlockStraight;
 import io.github.danieltuerk.controlcenter.shared.track.model.BusDataConfiguration;
@@ -52,6 +52,7 @@ public class FeedbackTrackBlockRegistry {
     private final TrainManager trainManager;
     private final TrackBlockManager trackBlockManager;
     private final TrackProvider trackProvider;
+    private final ConstructionService constructionService;
 
     private final Map<TrackBlock, List<BlockListener>> feedbackBlockListeners = new ConcurrentHashMap<>();
     private final Map<TrackBlock, Set<Long>> trainsOnBlocks = new ConcurrentHashMap<>();
@@ -62,21 +63,83 @@ public class FeedbackTrackBlockRegistry {
     private final Map<Long, Map<Integer, Set<BusDataConfiguration>>> trainsOnBlockStraights = new ConcurrentHashMap<>();
 
     public FeedbackTrackBlockRegistry(EventBroadcaster eventBroadcaster, TrainService trainService,
-                                      TrainManager trainManager, TrackBlockManager trackBlockManager, TrackProvider trackProvider) {
+                                      TrainManager trainManager, TrackBlockManager trackBlockManager, TrackProvider trackProvider,
+                                      ConstructionService constructionService) {
         this.eventBroadcaster = eventBroadcaster;
         this.trainService = trainService;
         this.trainManager = trainManager;
         this.trackBlockManager = trackBlockManager;
         this.trackProvider = trackProvider;
+        this.constructionService = constructionService;
     }
 
-    public void onCurrentConstructionChanged(@Observes CurrentConstructionChangeEvent event) {
-        log.info("current construction changed for ID: {}, refreshing track blocks...", event.construction().getId());
-        initBlocks(trackBlockManager.fetch(event.construction().getId()));
-        initBlockStraights(trackProvider.getTrack().stream()
-                .filter(x -> x instanceof BlockStraight)
-                .map(x -> (BlockStraight) x)
-                .collect(Collectors.toSet()));
+    /**
+     * Load the track blocks of the current construction again. The occupation of unchanged blocks is kept, because the
+     * bus only reports changes to newly added listeners. The listeners must be removed from the device before and
+     * registered again afterwards.
+     */
+    public synchronized void reload() {
+        final var trackBlocks = constructionService.getCurrentConstruction()
+                .map(construction -> trackBlockManager.fetch(construction.getId()))
+                .orElse(List.of());
+        final var blockStraights = trackProvider.getTrack().stream()
+                .filter(BlockStraight.class::isInstance)
+                .map(BlockStraight.class::cast)
+                .toList();
+        log.info("refreshing {} track blocks and {} block straights", trackBlocks.size(), blockStraights.size());
+
+        removeStatesOfChangedBlocks(trackBlocks, blockStraights);
+        feedbackBlockListeners.clear();
+        initBlocks(trackBlocks);
+        initBlockStraights(blockStraights);
+    }
+
+    private void removeStatesOfChangedBlocks(Collection<TrackBlock> trackBlocks,
+                                             Collection<BlockStraight> blockStraights) {
+        trainsOnBlocks.keySet().removeIf(known -> trackBlocks.stream().noneMatch(current -> current.equals(known)
+                && checkBlockFunction(current)
+                && current.getBlockFunction().isSameConfig(known.getBlockFunction())));
+
+        final Map<Long, List<BusDataConfiguration>> configurations = blockStraights.stream()
+                .collect(Collectors.toMap(BlockStraight::getId, blockStraight -> blockStraight.getAllTrackBlocks()
+                        .stream()
+                        .filter(this::checkBlockFunction)
+                        .map(TrackBlock::getBlockFunction)
+                        .toList()));
+
+        trainsOnBlockStraights.forEach((blockStraightId, trains) -> {
+            for (var train : List.copyOf(trains.entrySet())) {
+                final var remaining = retainConfigured(train.getValue(),
+                        configurations.getOrDefault(blockStraightId, List.of()));
+                if (remaining.isEmpty()) {
+                    trains.remove(train.getKey());
+                    sendTrainOnBlockEvent(false, train.getKey(), true, blockStraightId);
+                } else {
+                    train.setValue(remaining);
+                }
+            }
+        });
+        blockStraightOccupations.forEach((blockStraightId, occupations) -> {
+            if (occupations.isEmpty()) {
+                return;
+            }
+            final var remaining = retainConfigured(occupations,
+                    configurations.getOrDefault(blockStraightId, List.of()));
+            occupations.clear();
+            occupations.addAll(remaining);
+            if (remaining.isEmpty()) {
+                fireBlockEvent(blockStraightId, false);
+            }
+        });
+        trainsOnBlockStraights.keySet().retainAll(configurations.keySet());
+        blockStraightOccupations.keySet().retainAll(configurations.keySet());
+    }
+
+    private static Set<BusDataConfiguration> retainConfigured(Set<BusDataConfiguration> known,
+                                                              List<BusDataConfiguration> configured) {
+        return configured.stream()
+                .filter(current -> known.stream().anyMatch(current::isSameConfig))
+                .collect(Collectors.toSet());
     }
 
     /**
@@ -102,7 +165,7 @@ public class FeedbackTrackBlockRegistry {
     private synchronized void initBlockStraights(Collection<BlockStraight> blockStraights) {
         log.debug("init blocks of block straights");
         blockStraights.forEach(blockStraight -> {
-            blockStraightOccupations.put(blockStraight.getId(), ConcurrentHashMap.newKeySet());
+            blockStraightOccupations.computeIfAbsent(blockStraight.getId(), _ -> ConcurrentHashMap.newKeySet());
 
             blockStraight.getAllTrackBlocks().forEach(trackBlock -> {
 
@@ -117,7 +180,6 @@ public class FeedbackTrackBlockRegistry {
 
     private synchronized void initBlocks(Collection<TrackBlock> trackBlocks) {
         log.debug("init track blocks");
-        feedbackBlockListeners.clear();
         for (final TrackBlock trackBlock : trackBlocks) {
 
             if (checkBlockFunction(trackBlock)) {
@@ -252,18 +314,34 @@ public class FeedbackTrackBlockRegistry {
         feedbackBlockListeners.get(trackBlock).add(blockListener);
     }
 
+    /**
+     * Add the listeners to the device and report the blocks which are already occupied, because the modules only call
+     * the listeners for changes.
+     */
     public void registerListeners(Device device) throws DeviceAccessException {
         for (Map.Entry<TrackBlock, List<BlockListener>> entry : feedbackBlockListeners.entrySet()) {
             for (BlockListener blockListener : entry.getValue()) {
                 if (blockListener instanceof FeedbackBlockListener) {
                     getFeedbackBlockModule(device, getBusAddressIdentifier(entry.getKey().getBlockFunction()))
-                            .ifPresent(feedbackBlockModule ->
-                                    feedbackBlockModule.addFeedbackBlockListener((FeedbackBlockListener) blockListener));
+                            .ifPresent(feedbackBlockModule -> {
+                                feedbackBlockModule.addFeedbackBlockListener((FeedbackBlockListener) blockListener);
+                                reportOccupiedBlock(feedbackBlockModule, entry.getKey(), blockListener);
+                            });
                 } else {
                     getBlockModule(device, getBusAddressIdentifier(entry.getKey().getBlockFunction()))
-                            .ifPresent(blockModule -> blockModule.addBlockListener(blockListener));
+                            .ifPresent(blockModule -> {
+                                blockModule.addBlockListener(blockListener);
+                                reportOccupiedBlock(blockModule, entry.getKey(), blockListener);
+                            });
                 }
             }
+        }
+    }
+
+    private void reportOccupiedBlock(BlockModule blockModule, TrackBlock trackBlock, BlockListener blockListener) {
+        final int blockNr = trackBlock.getBlockFunction().getBit();
+        if (blockModule.getBusAddress().getBitState(blockNr)) {
+            blockListener.blockOccupied(blockNr);
         }
     }
 

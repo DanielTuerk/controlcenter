@@ -15,7 +15,6 @@ import io.github.danieltuerk.controlcenter.persist.entity.track.UncouplerEntity;
 import io.github.danieltuerk.controlcenter.persist.repository.track.GridPositionRepository;
 import io.github.danieltuerk.controlcenter.persist.repository.track.TrackPartRepository;
 import io.github.danieltuerk.controlcenter.service.track.block.TrackBlockDataProvider;
-import io.github.danieltuerk.controlcenter.shared.constrution.CurrentConstructionChangeEvent;
 import io.github.danieltuerk.controlcenter.shared.track.model.AbstractTrackPart;
 import io.github.danieltuerk.controlcenter.shared.track.model.BlockStraight;
 import io.github.danieltuerk.controlcenter.shared.track.model.BusDataConfiguration;
@@ -30,7 +29,6 @@ import io.github.danieltuerk.controlcenter.shared.track.model.Uncoupler;
 import io.quarkus.cache.CacheInvalidateAll;
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.event.Observes;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
@@ -66,8 +64,8 @@ public class TrackDataProvider {
     }
 
     @CacheInvalidateAll(cacheName = CACHE)
-    public void onCurrentConstructionChanged(@Observes CurrentConstructionChangeEvent event) {
-        log.info("current construction changed for ID: {}, refreshing track...", event.construction().getId());
+    public void invalidateCache() {
+        log.debug("invalidate track cache");
     }
 
     @CacheResult(cacheName = CACHE)

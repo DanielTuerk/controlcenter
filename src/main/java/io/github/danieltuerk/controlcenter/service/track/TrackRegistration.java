@@ -64,11 +64,14 @@ public class TrackRegistration {
         });
     }
 
-    void reregisterTrack() {
-        deviceManager.getConnectedDevice().ifPresent(device -> {
-            unregisterTrack(device);
-            registerTrack(device);
-        });
+    /**
+     * Apply a changed track: remove the listeners of the old track, load the blocks again and register the listeners.
+     */
+    synchronized void reregisterTrack() {
+        final var device = deviceManager.getConnectedDevice();
+        device.ifPresent(this::unregisterTrack);
+        feedbackTrackBlockRegistry.reload();
+        device.ifPresent(this::registerTrack);
     }
 
     private void registerTrack(Device device) {

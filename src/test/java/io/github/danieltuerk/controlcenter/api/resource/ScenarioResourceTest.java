@@ -196,6 +196,52 @@ class ScenarioResourceTest extends BaseIt {
     }
 
     @Test
+    @Order(7)
+    void testDeleteScenario_WithRoutesAndHistory() {
+        // construction with routes
+        ItUtil.setCurrentConstruction(40001);
+        try {
+            final int routeId = given()
+                    .when().get("/api/routes")
+                    .then()
+                    .statusCode(200)
+                    .extract()
+                    .jsonPath()
+                    .getInt("[0].id");
+            final long scenarioId = given()
+                    .contentType(ContentType.JSON)
+                    .body("{\"name\":\"IT-SCENARIO-TO-DELETE-WITH-ROUTES\",\"routeSequences\":[{\"position\":0,\"endDelayInSeconds\":0,\"route\":{\"id\":" + routeId + "}}]}")
+                    .when()
+                    .post("/api/scenarios")
+                    .then()
+                    .statusCode(201)
+                    .body("routeSequences", hasSize(1))
+                    .extract()
+                    .jsonPath()
+                    .getLong("id");
+            scenarioStatisticManager.onScenarioStateEvent(
+                    new ScenarioStateEvent(scenarioId, Scenario.RUN_STATE.RUNNING));
+            scenarioStatisticManager.onScenarioStateEvent(
+                    new ScenarioStateEvent(scenarioId, Scenario.RUN_STATE.SUCCESS));
+
+            given()
+                    .pathParam("id", scenarioId)
+                    .when()
+                    .delete("/api/scenarios/{id}")
+                    .then()
+                    .statusCode(204);
+
+            given()
+                    .pathParam("id", scenarioId)
+                    .when().get("/api/scenarios/{id}")
+                    .then()
+                    .statusCode(404);
+        } finally {
+            ItUtil.setCurrentConstruction();
+        }
+    }
+
+    @Test
     @Order(8)
     void testDeleteScenario_NotFound() {
         given()

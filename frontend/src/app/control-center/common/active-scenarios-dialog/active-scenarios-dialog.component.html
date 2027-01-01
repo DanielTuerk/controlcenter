@@ -1,0 +1,21 @@
+<h2 mat-dialog-title>Scenarios are active</h2>
+<mat-dialog-content>
+  @if (data.running.length > 0) {
+    <p><strong>Running: {{ data.running.join(', ') }}</strong></p>
+    <p>
+      Running scenarios keep the old track until they end. Conflicts with newly started scenarios may not be
+      detected, so trains could collide. Stop them before saving.
+    </p>
+  }
+  @if (data.scheduled.length > 0) {
+    <p><strong>Scheduled: {{ data.scheduled.join(', ') }}</strong></p>
+    <p>
+      Scheduled scenarios use the changed track at their next start, but could start while you are still editing.
+      Unschedule them until all changes are done.
+    </p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions>
+  <button matButton mat-dialog-close cdkFocusInitial>Cancel</button>
+  <button matButton [mat-dialog-close]="true">Save anyway</button>
+</mat-dialog-actions>

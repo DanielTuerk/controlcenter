@@ -29,6 +29,11 @@ public class TrackBlockDataProvider {
         this.entityManager = entityManager;
     }
 
+    @CacheInvalidateAll(cacheName = CACHE)
+    public void invalidateCache() {
+        // only the cache invalidation
+    }
+
     @CacheResult(cacheName = CACHE)
     public List<TrackBlockEntity> load(Long constructionId) {
         return trackBlockRepository.findByConstructionId(constructionId);

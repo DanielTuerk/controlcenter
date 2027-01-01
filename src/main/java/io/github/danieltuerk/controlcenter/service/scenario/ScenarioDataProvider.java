@@ -11,7 +11,6 @@ import io.github.danieltuerk.controlcenter.persist.repository.TrainRepository;
 import io.github.danieltuerk.controlcenter.service.constrution.ConstructionService;
 import io.github.danieltuerk.controlcenter.service.scenario.statistic.ScenarioStatisticManager;
 import io.github.danieltuerk.controlcenter.shared.constrution.Construction;
-import io.github.danieltuerk.controlcenter.shared.constrution.CurrentConstructionChangeEvent;
 import io.github.danieltuerk.controlcenter.shared.scenario.RouteDataChangedEvent;
 import io.github.danieltuerk.controlcenter.shared.scenario.RouteSequence;
 import io.github.danieltuerk.controlcenter.shared.scenario.Scenario;
@@ -61,8 +60,8 @@ public class ScenarioDataProvider {
     }
 
     @CacheInvalidateAll(cacheName = CACHE)
-    public void onCurrentConstructionChanged(@Observes CurrentConstructionChangeEvent event) {
-        log.info("current construction changed for ID: {}, clear cache...", event.construction().getId());
+    public void reload() {
+        log.info("refreshing scenarios...");
         fireScenariosChangedEvent();
     }
 
@@ -134,13 +133,10 @@ public class ScenarioDataProvider {
     @CacheInvalidateAll(cacheName = CACHE)
     @Transactional
     public boolean deleteScenario(Long scenarioId) {
-        if (scenarioRepository.findByIdOptional(scenarioId).isPresent()) {
-            routeSequenceRepository.deleteByScenario(scenarioId);
-            scenarioStatisticManager.deleteEntriesOfScenario(scenarioId);
-            scenarioRepository.deleteById(scenarioId);
-            return true;
-        }
-        return false;
+        // don't load the entity: its cascade would delete the already deleted route sequences again
+        routeSequenceRepository.deleteByScenario(scenarioId);
+        scenarioStatisticManager.deleteEntriesOfScenario(scenarioId);
+        return scenarioRepository.delete("id=?1", scenarioId) > 0;
     }
 
     /**

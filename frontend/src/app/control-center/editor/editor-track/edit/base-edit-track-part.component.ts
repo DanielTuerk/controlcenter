@@ -1,9 +1,19 @@
-import {Component, Inject, Injector, OnInit, Type, ViewChild, ViewContainerRef, ChangeDetectionStrategy} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Inject,
+  Injector,
+  OnInit,
+  Type,
+  ViewChild,
+  ViewContainerRef
+} from '@angular/core';
 import {
   MAT_DIALOG_DATA,
   MatDialogActions,
   MatDialogClose,
   MatDialogContent,
+  MatDialogRef,
   MatDialogTitle
 } from "@angular/material/dialog";
 import {MatButton} from "@angular/material/button";
@@ -11,6 +21,8 @@ import {AbstractTrackPart} from "../../../../../shared/openapi-gen";
 import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule} from "@angular/forms";
 import {SnackBar} from "../../../common/snack-bar.component";
 import {TrackService} from "../../../../shared/track.service";
+import {TrackChangeGuard} from "../../../../shared/track-change-guard.service";
+import {switchMap} from "rxjs";
 
 export interface BaseDialogData<T extends AbstractTrackPart> {
   component: EditComponent<T>;
@@ -54,7 +66,9 @@ export class BaseEditTrackPartComponent<T extends AbstractTrackPart> implements 
               private injector: Injector,
               private snackBar: SnackBar,
               private fb: FormBuilder,
-              private trackService: TrackService) {
+              private trackService: TrackService,
+              private trackChangeGuard: TrackChangeGuard,
+              private dialogRef: MatDialogRef<BaseEditTrackPartComponent<T>>) {
     if (dialogData?.trackPart) {
       this.childInjector = Injector.create({
         providers: [{provide: MAT_DIALOG_DATA, useValue: dialogData}],
@@ -88,7 +102,11 @@ export class BaseEditTrackPartComponent<T extends AbstractTrackPart> implements 
     }
     let toUpdate: T = this.editComponentInstance.applyChanges(this.getTrackPart());
     if (toUpdate) {
-      this.trackService.saveTrackPart(toUpdate).subscribe(() => {
+      // stay open until saved, otherwise the input is lost when the user cancels the confirmation
+      this.trackChangeGuard.confirm().pipe(
+        switchMap(() => this.trackService.saveTrackPart(toUpdate))
+      ).subscribe(() => {
+        this.dialogRef.close();
         this.snackBar.showSuccess(`track-part "${toUpdate.id}" updated successfully.`);
       })
     }

@@ -80,7 +80,9 @@ public class ScenarioService {
         log.info("schedule scenario {} [{}] for: {}", scenario.getName(), scenario.getId(), scenario.getCron());
         scenarioTriggerKeys.put(scenarioId, scheduler.newJob(jobIdentity(scenarioId))
             .setCron(cron)
-                .setTask(_ -> scenarioExecutor.startScenario(scenario))
+                // load at each run, the scenario and its routes can be changed after scheduling
+                .setTask(_ -> scenarioManager.getScenarioById(scenarioId)
+                        .ifPresent(scenarioExecutor::startScenario))
             .schedule()
         );
 

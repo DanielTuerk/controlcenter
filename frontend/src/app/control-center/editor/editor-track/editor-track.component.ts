@@ -1,4 +1,4 @@
-import {Component, ElementRef, inject, OnDestroy, Renderer2, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectionStrategy, Component, ElementRef, inject, OnDestroy, Renderer2, ViewChild} from '@angular/core';
 import {TrackViewerSvgComponent} from "../../track/track-viewer-svg/track-viewer-svg.component";
 import {TrackElement} from "../../track/track-viewer-svg/track-element";
 import {MatToolbar} from "@angular/material/toolbar";
@@ -6,6 +6,8 @@ import {MatIcon} from "@angular/material/icon";
 import {MatButtonToggle, MatButtonToggleGroup} from "@angular/material/button-toggle";
 import {FormsModule} from "@angular/forms";
 import {TrackService} from "../../../shared/track.service";
+import {TrackChangeGuard} from "../../../shared/track-change-guard.service";
+import {switchMap} from "rxjs";
 import {MatMiniFabButton} from "@angular/material/button";
 import {EditAction} from "./edit-action";
 import {DeleteAction} from "./delete-action";
@@ -37,6 +39,7 @@ export class EditorTrackComponent implements OnDestroy {
 
   private renderer = inject(Renderer2);
   private trackService = inject(TrackService);
+  private trackChangeGuard = inject(TrackChangeGuard);
   private editAction = inject(EditAction);
   private deleteAction = inject(DeleteAction);
   private moveAction = inject(MoveAction);
@@ -130,11 +133,13 @@ export class EditorTrackComponent implements OnDestroy {
   protected save() {
     this.moveAction.stopMovement();
 
-    this.trackService.changeTrack({
-      addActions: this.addChanges(),
-      moveActions: this.moveChanges(),
-      rotateActions: this.rotateChanges(),
-    }).subscribe(() => {
+    this.trackChangeGuard.confirm().pipe(
+      switchMap(() => this.trackService.changeTrack({
+        addActions: this.addChanges(),
+        moveActions: this.moveChanges(),
+        rotateActions: this.rotateChanges(),
+      }))
+    ).subscribe(() => {
       this.moveAction.unsavedMoveActions.clear();
       this.rotateAction.unsavedRotateChanges.clear();
     });

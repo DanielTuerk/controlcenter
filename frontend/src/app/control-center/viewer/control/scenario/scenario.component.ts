@@ -155,6 +155,11 @@ export class ScenarioComponent {
           scenario.runState = old.runState;
           scenario.cron = old.cron;
           scenario.scheduledExecutionTimeAsText = old.scheduledExecutionTimeAsText;
+          scenario.routes.forEach(route => {
+            const oldRoute = old.routes.find(x => x.id === route.id);
+            route.runState = oldRoute?.runState ?? null;
+            route.message = oldRoute?.message ?? null;
+          });
         }
       });
     });

@@ -1,18 +1,24 @@
 package io.github.danieltuerk.controlcenter.service.track;
 
 import io.github.danieltuerk.controlcenter.shared.bus.BusAddressBit;
-import io.github.danieltuerk.controlcenter.shared.track.model.*;
+import io.github.danieltuerk.controlcenter.shared.track.model.AbstractTrackPart;
+import io.github.danieltuerk.controlcenter.shared.track.model.BusDataConfiguration;
+import io.github.danieltuerk.controlcenter.shared.track.model.HasToggleFunction;
+import io.github.danieltuerk.controlcenter.shared.track.model.Signal;
 import io.github.danieltuerk.selectrix4java.bus.BusAddress;
 import io.github.danieltuerk.selectrix4java.device.Device;
 import io.github.danieltuerk.selectrix4java.device.DeviceAccessException;
 import io.github.danieltuerk.selectrix4java.device.DeviceManager;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Set;
 
 /**
  * @author Daniel Tuerk
@@ -24,19 +30,11 @@ public class TrackViewerService {
     private final DeviceManager deviceManager;
 
     private final SignalStateService signalStateService;
-    private final TrackRegistration trackRegistration;
 
     @Inject
-    public TrackViewerService(DeviceManager deviceManager, SignalStateService signalStateService,
-                              TrackRegistration trackRegistration) {
+    public TrackViewerService(DeviceManager deviceManager, SignalStateService signalStateService) {
         this.deviceManager = deviceManager;
         this.signalStateService = signalStateService;
-        this.trackRegistration = trackRegistration;
-    }
-
-    public void onSaved(@Observes TrackChangedEvent evt) {
-        log.info("TrackChangedEvent: {}", evt);
-        trackRegistration.reregisterTrack();
     }
 
     public void toggleTrackPart(AbstractTrackPart trackPart) throws DeviceAccessException {

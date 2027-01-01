@@ -13,14 +13,12 @@ import io.github.danieltuerk.controlcenter.persist.repository.track.TrackPartRep
 import io.github.danieltuerk.controlcenter.service.constrution.ConstructionService;
 import io.github.danieltuerk.controlcenter.service.scenario.TrackBuilder;
 import io.github.danieltuerk.controlcenter.shared.constrution.Construction;
-import io.github.danieltuerk.controlcenter.shared.constrution.CurrentConstructionChangeEvent;
 import io.github.danieltuerk.controlcenter.shared.scenario.Route;
 import io.github.danieltuerk.controlcenter.shared.scenario.RoutesChangedEvent;
 import io.github.danieltuerk.controlcenter.shared.scenario.TrackNotFoundException;
 import io.quarkus.cache.CacheInvalidateAll;
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
@@ -64,8 +62,8 @@ public class RouteDataProvider {
     }
 
     @CacheInvalidateAll(cacheName = CACHE)
-    public void onCurrentConstructionChanged(@Observes CurrentConstructionChangeEvent event) {
-        log.info("current construction changed for ID: {}, refreshing routes...", event.construction().getId());
+    public void reload() {
+        log.info("refreshing routes...");
         eventBroadcaster.fireEvent(new RoutesChangedEvent(false));
     }
 

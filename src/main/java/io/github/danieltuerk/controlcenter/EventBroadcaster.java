@@ -11,9 +11,11 @@ import io.quarkus.websockets.next.OnClose;
 import io.quarkus.websockets.next.OnOpen;
 import io.quarkus.websockets.next.WebSocket;
 import io.quarkus.websockets.next.WebSocketConnection;
+import io.smallrye.context.api.CurrentThreadContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
+import org.eclipse.microprofile.context.ThreadContext;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Set;
@@ -76,16 +78,21 @@ public class EventBroadcaster {
     public void onBinaryMessage(WebSocketConnection ignored1, byte[] ignored2) {
     }
 
-    /***
+    /**
      * Fire the given event to client.
+     * <p>
+     * Events are often fired within a transaction. It must not be propagated to the thread which sends the event,
+     * otherwise the commit can fail because of two threads using the same transaction.
      *
      * @param event {@link Event}
      */
+    @CurrentThreadContext(unchanged = ThreadContext.TRANSACTION)
     public synchronized void fireEvent(Event event) {
         sendEvent(event);
         saveLastSendEvent(event);
     }
 
+    @CurrentThreadContext(unchanged = ThreadContext.TRANSACTION)
     public synchronized void fireTrackingEvent(Event event, Set<String> connectionIds) {
         sendEvent(event, connections.stream()
             .filter(webSocketConnection -> connectionIds.contains(webSocketConnection.id()))

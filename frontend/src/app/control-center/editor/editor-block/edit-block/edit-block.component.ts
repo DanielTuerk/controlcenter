@@ -4,10 +4,12 @@ import {MatCard, MatCardContent, MatCardFooter, MatCardHeader, MatCardTitle} fro
 import {MatFormField, MatInput} from "@angular/material/input";
 import {FormBuilder, FormControl, ReactiveFormsModule} from "@angular/forms";
 import {Router, RouterLink} from "@angular/router";
+import {switchMap} from "rxjs";
 import {SnackBar} from "../../../common/snack-bar.component";
 import {DRIVINGLEVELADJUSTTYPE, TrackBlock} from "../../../../../shared/openapi-gen";
 import {FloatLabelType} from "@angular/material/form-field";
 import {TrackService} from "../../../../shared/track.service";
+import {TrackChangeGuard} from "../../../../shared/track-change-guard.service";
 import {MatCheckbox} from "@angular/material/checkbox";
 import {MatOption, MatSelect} from "@angular/material/select";
 
@@ -37,6 +39,7 @@ export class EditBlockComponent {
 
   trackBlockId = input.required<Number>();
   private trackService = inject(TrackService);
+  private trackChangeGuard = inject(TrackChangeGuard);
   private snackBar = inject(SnackBar);
   private router = inject(Router);
   private formBuilder = inject(FormBuilder);
@@ -91,7 +94,7 @@ export class EditBlockComponent {
       observable = this.trackService.saveTrackBlock(toUpdate);
       operation = 'updated'
     }
-    observable.subscribe(() => {
+    this.trackChangeGuard.confirm().pipe(switchMap(() => observable)).subscribe(() => {
       this.snackBar.showSuccess(`track-block "${toUpdate.name}" ${operation} successfully.`);
       this.router.navigate(['/cc/editor/track-block', {}]);
     })
